@@ -11,13 +11,13 @@
 :root{
   /* 기본 = 블룸버그 터미널풍 다크 */
   --bg:#000000; --panel:#0a0a0a; --fg:#e8e8e8; --muted:#8a8a8a; --line:#262626; --hover:#1a1a1a; --zebra:#0f0f0f;
-  --accent:#ff9f1a; --accent-weak:#2a1c06; --amber:#ff9f1a; --on-accent:#000; --up:#ff4d4d; --down:#3ea6ff; --grid:#2e2e2e; --axis:#b0b0b0;
+  --accent:#ff9f1a; --accent-weak:#2a1c06; --amber:#ff9f1a; --on-accent:#000; --up:#ff4d4d; --down:#3ea6ff; --grid:#2e2e2e; --axis:#b0b0b0; --axisline:#d0d0d0;
   --head:#000; --th:#121212; --shadow:none; color-scheme:dark;
   --mono:"Consolas","D2Coding","Roboto Mono","Malgun Gothic",monospace;
 }
 :root[data-theme="light"]{
   --bg:#f4f5f7; --panel:#ffffff; --fg:#111; --muted:#5f6670; --line:#d6dae0; --hover:#f3f4f6; --zebra:#f8f9fa;
-  --accent:#d97706; --accent-weak:#fff4e5; --amber:#c2410c; --on-accent:#fff; --up:#d62d2d; --down:#1f5fd6; --grid:#d3d8df; --axis:#4b5563;
+  --accent:#d97706; --accent-weak:#fff4e5; --amber:#c2410c; --on-accent:#fff; --up:#d62d2d; --down:#1f5fd6; --grid:#d3d8df; --axis:#4b5563; --axisline:#000;
   --head:#ffffff; --th:#f3f4f6; color-scheme:light;
 }
 *{box-sizing:border-box}
@@ -962,7 +962,8 @@ function rangeBar(el,key,def,onChange){
 
 /* ---------- 차트 ---------- */
 const plots={};
-function axis(extra){const g=css("--grid"),m=css("--axis");return Object.assign({stroke:m,grid:{stroke:g,width:1},ticks:{stroke:g,width:1}},extra||{});}
+// 축 기준선(border)은 간격선(grid)과 구분되게 진하게: 라이트 검정, 다크 밝은 회색
+function axis(extra){const g=css("--grid"),m=css("--axis"),b=css("--axisline");return Object.assign({stroke:m,border:{show:true,stroke:b,width:1},grid:{stroke:g,width:1},ticks:{show:true,stroke:b,width:1,size:5}},extra||{});}
 function tsChart(id,lines,{unit="%",height=380,zero=false,init=null,sync=null,shade=null,bands=null,onCursor=null,y2unit="bp",regions=null,ysize=null,padR=null,y2size=null,dec:decOpt=null,adec=null,cursorSync=true,yrange=null,y2dec=3}={}){
   const el=document.getElementById(id);
   if(plots[id]){plots[id].destroy();delete plots[id];}
