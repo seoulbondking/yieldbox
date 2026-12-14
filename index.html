@@ -662,6 +662,29 @@ tr:hover td{background:var(--hover)}
       </div>
     </div>
     <p class="hint" style="margin:6px 0 0">만기별 잔고 비중 = 고른 투자자·섹터 잔고를 만기 구간으로 나눈 100% 누적 면적(짧은 만기가 아래). 섹터는 여러 개 고를 수 있습니다.<br>잔고 비중 = 고른 섹터·만기 잔고 ÷ 그 투자자의 채권 전체 잔고. 두 차트는 따로 고를 수 있습니다. 섹터·만기는 여러 개 고를 수 있고, '전체'를 누르면 모두 선택됩니다. 통안증권은 3년 이하 구간만 있습니다. 위 포지션 차트와 함께 확대·축소됩니다.</p>
+    <div id="bkSec">
+      <div class="row" style="justify-content:space-between;margin:20px 0 8px;flex-wrap:wrap;gap:8px">
+        <h2 style="margin:0">은행 자금조달 · 은행채 · CD · 예담 순발행</h2>
+        <span class="row" style="gap:8px"><label class="lbl">기간</label><span class="seg" id="bkPer"></span><span class="hint" id="bkAsOf"></span></span>
+      </div>
+      <div class="usgrid flgrid flstretch">
+        <div class="panel">
+          <div class="row" style="justify-content:space-between"><h2 id="bkTblTitle">은행별 순발행</h2><span class="hint" id="bkTblNote"></span></div>
+          <div class="tblwrap" style="max-height:none"><table id="bkTbl"></table></div>
+          <p class="hint" style="margin:6px 0 0">단위: 조원. 순발행 = 발행 − 만기. 행을 누르면 오른쪽·아래 차트가 그 은행(또는 합계)으로 바뀝니다. 특수은행은 은행채만 봅니다(산업 = 산금채, 기업 = 중금채).</p>
+        </div>
+        <div class="panel">
+          <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px"><h2 id="bkNetTitle">순발행</h2><span class="seg" id="bkFreq"><button data-f="W">주간</button><button data-f="M">월간</button></span></div>
+          <div id="bkRange" style="margin:4px 0"></div>
+          <div class="chart" id="bkNet" style="min-height:0"></div>
+        </div>
+      </div>
+      <div class="panel" style="margin-top:10px">
+        <div class="row" style="justify-content:space-between"><h2 id="bkBalTitle">잔액 추이</h2><span class="hint" id="bkBalNow"></span></div>
+        <div class="chart" id="bkBal" style="min-height:0"></div>
+      </div>
+      <p class="hint" style="margin:6px 0 0" id="bkSrc">출처: 인포맥스 은행채 발행·만기(발행일 기준), CD 발행, 정기예금 유동화(예담) 통계.</p>
+    </div>
     <p class="hint">출처: 인포맥스 채권(장외) 투자주체별 잔고/거래, 주간(주말 기준일). WTD = 최근 1주, MTD·QTD·YTD = 그 달·분기·연도에 속한 주 합계. 잔고는 순매도종목 제외 잔고. 운용 = 투신 + 사모펀드 (듀레이션·델타는 투신 기준). 델타 = 금리 1bp 변화당 평가손익(억원).</p>
   </section>
 
@@ -3325,7 +3348,89 @@ $("#flTm").onclick=e=>{const b=e.target.closest("button");if(!b)return;fl.tm=b.d
 $("#flMx").onclick=e=>{const c=e.target.closest("td[data-s]");if(!c)return;fl.sec=c.dataset.s;fl.ten=c.dataset.t||"전체";flSave();drawFlMx();drawFlWho();drawFlNet();};
 $("#flWho").onclick=e=>{const c=e.target.closest("td[data-i]");if(!c)return;fl.sec=c.dataset.s;fl.inv=c.dataset.i;fl.ten="전체";flSave();renders.flow();};
 $("#flA").onchange=$("#flB").onchange=()=>{fl.a=$("#flA").value||null;fl.b=$("#flB").value||null;fl.per="기간설정";flSave();renders.flow();};
+/* ---------- 은행 자금조달: 은행채·CD·예담 순발행 (일별, DB.bank 는 억원) ---------- */
+const BK=DB.bank||null;
+let bk=Object.assign({sel:"시은",per:"1M",freq:"W"},store.get("bk",{}));
+const bkSave=()=>store.set("bk",bk);
+const BK_PERS=["1W","1M","3M","YTD","1Y"],BK_COL={은행채:PAL[0],CD:PAL[1],예담:PAL[2]};
+const bkBanks=sel=>BK.groups[sel]||[sel];
+const bkInsts=sel=>bkBanks(sel).some(b=>BK.groups.시은.includes(b))?BK.insts:["은행채"];
+// 고른 은행(묶음) x 상품의 일별 배열 합. f: iss|net|bal (잔액은 빈 날을 직전 값으로 채운 뒤 더함)
+function bkSer(sel,inst,f){
+  const arrs=bkBanks(sel).map(b=>BK.d[b]&&BK.d[b][inst]&&BK.d[b][inst][f]).filter(Boolean);
+  if(!arrs.length)return null;
+  if(f==="bal")return flAdd(arrs.map(a=>{let p=null;return a.map(v=>v==null?p:(p=v));}));
+  return flAdd(arrs);}
+const bkLast=()=>BK.dates[BK.dates.length-1];
+function bkStart(){const L=bkLast(),d=new Date(L+"T00:00:00Z");
+  if(bk.per==="YTD")return L.slice(0,4)+"-01-01";
+  if(bk.per==="1W")d.setUTCDate(d.getUTCDate()-6);
+  else{if(bk.per==="1M")d.setUTCMonth(d.getUTCMonth()-1);else if(bk.per==="3M")d.setUTCMonth(d.getUTCMonth()-3);else d.setUTCFullYear(d.getUTCFullYear()-1);d.setUTCDate(d.getUTCDate()+1);}
+  return d.toISOString().slice(0,10);}
+const bkSum=(a,A)=>{if(!a)return null;let s=0,c=0;BK.dates.forEach((d,i)=>{if(d>=A&&a[i]!=null){s+=a[i];c++;}});return c?s:null;};
+const bkBalLast=a=>{if(!a)return null;for(let i=a.length-1;i>=0;i--)if(a[i]!=null)return a[i];return null;};
+function drawBkTbl(){
+  const A=bkStart(),rows=["시은",...BK.groups.시은,"특은",...BK.groups.특은].filter(s=>BK.groups[s]||BK.banks.includes(s));
+  $("#bkTblTitle").textContent=`은행별 ${bk.per} 순발행`;
+  $("#bkTblNote").textContent=`${A} ~ ${bkLast()}`;
+  const data=rows.map(s=>{const ins=bkInsts(s),v=BK.insts.map(i=>ins.includes(i)?bkSum(bkSer(s,i,"net"),A):undefined);
+    const bal=ins.reduce((t,i)=>t+(bkBalLast(bkSer(s,i,"bal"))||0),0);
+    return [s,v,v.filter(x=>x!=null).reduce((a,b)=>a+b,0),bal];});
+  const inner=data.filter(r=>!BK.groups[r[0]]).flatMap(r=>r[1]).filter(v=>v!=null);
+  const mx=Math.max(1e-9,...inner.map(Math.abs));
+  let h=`<thead><tr><th></th>${BK.insts.map(i=>`<th>${i}</th>`).join("")}<th>합계</th><th>잔액</th></tr></thead><tbody>`;
+  data.forEach(([s,v,tot,bal])=>{const grp=!!BK.groups[s],sel=s===bk.sel?";outline:2px solid var(--amber);outline-offset:-2px":"";
+    h+=`<tr${grp?' class="fsep"':""} data-b="${s}" style="cursor:pointer"><td style="${grp?"font-weight:600":""}${sel}">${grp?s+" 합계":s}</td>${v.map(x=>x===undefined?'<td class="hint">·</td>':`<td class="heat" style="${grp?"font-weight:600":heat(x,mx,true)}">${fJs(x)}</td>`).join("")}<td style="font-weight:600;border-left:2px solid var(--line)" class="${cls(tot/1e4)}">${fJs(tot)}</td><td>${fJo(bal,1)}</td></tr>`;});
+  $("#bkTbl").innerHTML=h+"</tbody>";}
+const bkRangeGet=BK?rangeBar($("#bkRange"),"bk","1Y",()=>drawBkNet()):null;
+function drawBkNet(){
+  const ins=bkInsts(bk.sel),lab=BK.groups[bk.sel]?bk.sel+" 합계":bk.sel;
+  $("#bkNetTitle").textContent=`${lab} ${bk.freq==="M"?"월간":"주간"} 순발행`;
+  $$("#bkFreq button").forEach(b=>b.classList.toggle("on",b.dataset.f===bk.freq));
+  // 주간: 그 주 금요일, 월간: 그 달 15일 위치에 모아 더함
+  const TSB=BK.dates.map(d=>Date.parse(d+"T00:00:00")/1000);
+  const key=k=>{const d=BK.dates[k];if(bk.freq==="M")return Date.parse(d.slice(0,7)+"-15T00:00:00")/1000;const t=TSB[k],w=new Date(t*1000).getDay();return t+(w===0?-2:w===6?-1:5-w)*86400;};
+  const keys=[...new Set(BK.dates.map((_,k)=>key(k)))].sort((a,b)=>a-b),kx=new Map(keys.map((t,i)=>[t,i]));
+  const W=ins.map(i=>{const a=bkSer(bk.sel,i,"net"),o=new Array(keys.length).fill(null);if(a)a.forEach((v,k)=>{if(v!=null){const j=kx.get(key(k));o[j]=(o[j]||0)+v;}});return o;});
+  // 끝이 최신일이면 금리 데이터보다 늦게 들어온 조달 데이터(진행 중인 주·월)까지 보이게
+  const [i0,i1]=bkRangeGet(),t0=TS[i0],t1=i1>=LAST?Math.max(TS[i1],keys[keys.length-1]):TS[i1],span=bk.freq==="M"?16*86400:4*86400;
+  // 쌓은 막대: 위(+)·아래(−)를 따로 누적, 바깥 층부터 그려야 안쪽 층이 보임
+  const cumOf=sign=>ins.map((_,k)=>keys.map((_,j)=>{let s=0,any=false;for(let q=0;q<=k;q++){const v=W[q][j];if(v!=null&&(sign>0?v>0:v<0)){s+=v;any=true;}}return any?s/1e4:null;}));
+  const P=cumOf(1),N=cumOf(-1),mk=(C,k,neg)=>({label:ins[k],color:BK_COL[ins[k]],x:keys,y:C[k],bars:true,barSize:[0.8,60],val:j=>W[k][j]==null?"-":fJs(W[k][j])+"조",_neg:neg});
+  let acc=0;const tot=keys.map((_,j)=>W.reduce((s,a)=>s+(a[j]||0),0));
+  const cum=keys.map((t,j)=>t<t0-span||t>t1+span?null:(acc+=tot[j])/1e4);
+  const ls=[...ins.map((_,k)=>mk(P,ins.length-1-k,false)).map((l,k)=>({...l,y:P[ins.length-1-k]})),
+    ...ins.map((_,k)=>mk(N,ins.length-1-k,true)).map((l,k)=>({...l,y:N[ins.length-1-k]})),
+    {label:"기간 누적 (우)",color:PAL[5],x:keys,y:cum,width:2,y2:true,val:j=>cum[j]==null?"-":fJs(cum[j]*1e4)+"조"}];
+  tsChart("bkNet",ls,{unit:"조",y2unit:"조",dec:2,zero:true,height:300,ysize:58,init:[t0-span,t1+span]});
+  // 범례: 아래(−) 층은 숨기고, 은행채가 맨 왼쪽에 오게
+  const lg=$("#bkNet .u-legend");if(lg){const body=lg.tBodies[0]||lg,r=[...body.querySelectorAll(":scope>tr.u-series")].slice(1);
+    r.slice(ins.length,2*ins.length).forEach(x=>x.style.display="none");r.slice(0,ins.length).reverse().forEach(x=>body.insertBefore(x,r[2*ins.length]||null));}}
+function drawBkBal(){
+  const ins=bkInsts(bk.sel),lab=BK.groups[bk.sel]?bk.sel+" 합계":bk.sel,TSB=BK.dates.map(d=>Date.parse(d+"T00:00:00")/1000);
+  const B=ins.map(i=>bkSer(bk.sel,i,"bal")||new Array(TSB.length).fill(null));
+  const cumB=[];B.forEach((a,k)=>cumB.push(a.map((x,i)=>x==null?null:x/1e4+(k?cumB[k-1][i]||0:0))));
+  const L=TSB.length-1,tot=B.reduce((s,a)=>s+(a[L]||0),0);
+  $("#bkBalTitle").textContent=`${lab} 잔액 추이 (조) · ${ins.join(" + ")}`;
+  $("#bkBalNow").textContent=`${BK.dates[L]} ${fJo(tot,1)}조 (`+ins.map((i,k)=>`${i} ${fJo(B[k][L],1)}`).join(" · ")+")";
+  const ls=ins.map((i,k)=>({label:i,color:BK_COL[i],fill:BK_COL[i]+"cc",x:TSB,y:cumB[k],width:0.8,val:j=>B[k][j]==null?"-":fJo(B[k][j],2)+"조"})).reverse();
+  tsChart("bkBal",ls,{unit:"조",dec:1,adec:0,height:280,ysize:52,yrange:(u,lo,hi)=>[0,hi*1.05]});   // 쌓은 면적이라 0부터
+  const lg=$("#bkBal .u-legend");if(lg){const body=lg.tBodies[0]||lg;[...body.querySelectorAll(":scope>tr.u-series")].slice(1).reverse().forEach(r=>body.appendChild(r));}}
+function drawBank(){
+  if(!BK){$("#bkSec").innerHTML='<p class="hint">은행 자금조달 데이터가 없습니다. 바탕화면\\인포맥스\\★시중은행 순발행.xlsx 를 저장한 뒤 업데이트하세요.</p>';return;}
+  if(!BK.groups[bk.sel]&&!BK.banks.includes(bk.sel))bk.sel="시은";
+  $("#bkPer").innerHTML=BK_PERS.map(p=>`<button data-p="${p}" class="${p===bk.per?"on":""}">${p}</button>`).join("");
+  $("#bkAsOf").textContent=`기준 ${bkLast()}${BK.freq==="W"?" 주":""} · 단위 조원`;
+  $("#bkSrc").textContent=`출처: 인포맥스 은행채 발행·만기(발행일 기준), CD 발행, 정기예금 유동화(예담) 통계, ${BK.freq==="W"?"주간 (INFO_DATA 조달-* 시트, 매일 08:00 재조회)":"일별 (★시중은행 순발행.xlsx 저장 시점까지)"}.`;
+  drawBkTbl();drawBkNet();drawBkBal();}
+if(BK){
+  $("#bkPer").onclick=e=>{const b=e.target.closest("button");if(!b)return;bk.per=b.dataset.p;bkSave();drawBank();};
+  $("#bkFreq").onclick=e=>{const b=e.target.closest("button");if(!b)return;bk.freq=b.dataset.f;bkSave();drawBkNet();};
+  $("#bkTbl").onclick=e=>{const r=e.target.closest("tr[data-b]");if(!r)return;bk.sel=r.dataset.b;bkSave();drawBank();};
+}
+
 renders.flow=()=>{
+  drawBank();
   if(!FL){$("#flCards").innerHTML='<p class="hint">수급 데이터가 없습니다. 플랫폼 폴더에 투자자별.xlsx 를 두고 업데이트.bat 을 실행하세요.</p>';return;}
   if(!FL_TS){FL_TS=FL.dates.map(d=>Date.parse(d+"T00:00:00")/1000);
     const ref=flSer("bal","전체","외국인","전체");FL_L=FL.dates.length-1;while(FL_L>0&&ref&&ref[FL_L]==null)FL_L--;}
