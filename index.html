@@ -232,6 +232,7 @@ tr:hover td{background:var(--hover)}
     <button data-tab="matrix">매트릭스</button>
     <button data-tab="spread">스프레드</button>
     <button data-tab="flow">수급</button>
+    <button data-tab="bank">은행</button>
     <button data-tab="roll">롤다운</button>
     <button data-tab="kfut">국채선물</button>
     <button data-tab="fwd">선도금리</button>
@@ -463,7 +464,7 @@ tr:hover td{background:var(--hover)}
     <div class="row" style="margin-bottom:10px"><div class="seg" id="usCty"><button data-c="US">미국 (뉴욕연준 ACM)</button><button data-c="KR">한국 (국고 ACM 자체추정)</button></div>
       <span class="hint" id="usCtyNote"></span></div>
     <div class="cards" id="usCards"></div>
-    <div class="panel" id="usNoAcm" style="display:none"><p class="hint">ACM 데이터가 없습니다. 뉴욕연준에서 받은 <b>ACMTermPremium.xls</b> 를 플랫폼 폴더나 다운로드 폴더에 두고 <b>업데이트.bat</b> 을 실행하세요.</p></div>
+    <div class="panel" id="usNoAcm" style="display:none"><p class="hint">ACM 데이터가 없습니다. 뉴욕연준에서 받은 <b>ACMTermPremium.xls</b> 를 플랫폼 폴더나 다운로드 폴더에 두고 <b>자동업데이트.bat</b> 을 실행하세요.</p></div>
     <div class="panel">
       <div class="row" style="justify-content:space-between">
         <h2 id="usDecTitle">금리 분해 (ACM)</h2>
@@ -662,6 +663,45 @@ tr:hover td{background:var(--hover)}
       </div>
     </div>
     <p class="hint" style="margin:6px 0 0">만기별 잔고 비중 = 고른 투자자·섹터 잔고를 만기 구간으로 나눈 100% 누적 면적(짧은 만기가 아래). 섹터는 여러 개 고를 수 있습니다.<br>잔고 비중 = 고른 섹터·만기 잔고 ÷ 그 투자자의 채권 전체 잔고. 두 차트는 따로 고를 수 있습니다. 섹터·만기는 여러 개 고를 수 있고, '전체'를 누르면 모두 선택됩니다. 통안증권은 3년 이하 구간만 있습니다. 위 포지션 차트와 함께 확대·축소됩니다.</p>
+    <p class="hint">출처: 인포맥스 채권(장외) 투자주체별 잔고/거래, 주간(주말 기준일). WTD = 최근 1주, MTD·QTD·YTD = 그 달·분기·연도에 속한 주 합계. 잔고는 순매도종목 제외 잔고. 운용 = 투신 + 사모펀드 (듀레이션·델타는 투신 기준). 델타 = 금리 1bp 변화당 평가손익(억원).</p>
+  </section>
+
+  <!-- 은행 -->
+  <section class="tab" id="tab-bank">
+    <div id="ydSec">
+      <div class="row" style="justify-content:space-between;margin:0 0 8px;flex-wrap:wrap;gap:8px">
+        <h2 style="margin:0">예담 발행금리 · CD 발행 · CD/CP 민평 · 기준금리</h2>
+        <span class="hint" id="ydAsOf"></span>
+      </div>
+      <div class="row" style="gap:12px;flex-wrap:wrap;margin-bottom:8px">
+        <span><label class="lbl">집계</label><span class="seg" id="ydFreq"><button data-f="W">주간</button><button data-f="M">월간</button></span></span>
+        <span><label class="lbl">만기</label><span class="seg" id="ydTen"></span></span>
+        <span><label class="lbl">은행</label><select id="ydBank"></select></span>
+      </div>
+      <div id="ydRange" style="margin:4px 0 8px"></div>
+      <div class="usgrid">
+        <div class="panel">
+          <div class="row" style="justify-content:space-between"><h2 id="ydCmpTitle">발행금리 비교</h2><span class="hint" id="ydCmpNow"></span></div>
+          <div class="chart" id="ydCmp" style="min-height:0"></div>
+        </div>
+        <div class="panel">
+          <div class="row" style="justify-content:space-between"><h2 id="ydSprTitle">예담 스프레드 (bp)</h2><span class="hint" id="ydSprNow"></span></div>
+          <div class="chart" id="ydSpr" style="min-height:0"></div>
+        </div>
+      </div>
+      <div class="usgrid flgrid flstretch" style="margin-top:10px">
+        <div class="panel">
+          <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px"><h2 id="ydTblTitle">은행 × 만기 예담 금리</h2><select id="ydAt"></select></div>
+          <div class="tblwrap" style="max-height:none"><table id="ydTbl"></table></div>
+          <p class="hint" style="margin:6px 0 0">단위: %, 발행금액 가중평균. 칸 아래 작은 숫자는 직전 기간 대비(bp). 행을 누르면 위 차트가 그 은행으로 바뀝니다.</p>
+        </div>
+        <div class="panel">
+          <div class="row" style="justify-content:space-between"><h2 id="ydBkTitle">은행별 예담 금리</h2></div>
+          <div class="chart" id="ydBk" style="min-height:0"></div>
+        </div>
+      </div>
+      <p class="hint" style="margin:6px 0 0" id="ydSrc"></p>
+    </div>
     <div id="bkSec">
       <div class="row" style="justify-content:space-between;margin:20px 0 8px;flex-wrap:wrap;gap:8px">
         <h2 style="margin:0">은행 자금조달 · 은행채 · CD · 예담 순발행</h2>
@@ -685,7 +725,6 @@ tr:hover td{background:var(--hover)}
       </div>
       <p class="hint" style="margin:6px 0 0" id="bkSrc">출처: 인포맥스 은행채 발행·만기(발행일 기준), CD 발행, 정기예금 유동화(예담) 통계.</p>
     </div>
-    <p class="hint">출처: 인포맥스 채권(장외) 투자주체별 잔고/거래, 주간(주말 기준일). WTD = 최근 1주, MTD·QTD·YTD = 그 달·분기·연도에 속한 주 합계. 잔고는 순매도종목 제외 잔고. 운용 = 투신 + 사모펀드 (듀레이션·델타는 투신 기준). 델타 = 금리 1bp 변화당 평가손익(억원).</p>
   </section>
 
   <!-- 국채선물 -->
@@ -902,7 +941,7 @@ function YB_MAIN(){
 "use strict";
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const err=$("#err");
-if(!window.DB){err.style.display="block";err.innerHTML="<b>data.js 를 찾을 수 없습니다.</b><br>같은 폴더에서 <code>업데이트.bat</code>(또는 <code>python build_db.py</code>)를 먼저 실행하세요.";return;}
+if(!window.DB){err.style.display="block";err.innerHTML="<b>data.js 를 찾을 수 없습니다.</b><br>같은 폴더에서 <code>자동업데이트.bat</code>(또는 <code>python build_db.py</code>)를 먼저 실행하세요.";return;}
 if(!window.uPlot){err.style.display="block";err.innerHTML="차트 라이브러리를 불러오지 못했습니다. 인터넷 연결을 확인하세요.";}
 
 /* ---------- 데이터 ---------- */
@@ -2616,7 +2655,7 @@ const ACM_LAB={Y:"모형금리",RN:"위험중립",TP:"기간프리미엄"};
 const ACMC=(c,k,n)=>BYNAME[`${c==="KR"?"국고 ":""}ACM ${ACM_LAB[k]} ${n}Y`];
 const ACM=(k,n)=>ACMC(us.cty,k,n);
 const CTY={US:{mkt:n=>`미국채 ${n}Y`,pol:"미국 기준금리",polLab:"미국 기준금리",mktLab:"미국채",
-  note:"뉴욕연준이 공개하는 ACM 추정치 (팩터 5개, 1961년~). 업데이트.bat 실행 시 자동으로 받아옵니다."},
+  note:"뉴욕연준이 공개하는 ACM 추정치 (팩터 5개, 1961년~). 자동업데이트.bat 실행 시 자동으로 받아옵니다."},
   KR:{mkt:n=>`국고채권 ${n}Y`,pol:"기준금리",polLab:"한국 기준금리",mktLab:"국고",
   note:"2001년~ 월말 국고 금리(매달 INFO_DATA 에서 자동 추가)로 같은 ACM 방식을 자체 추정 (팩터 3개, 콜금리를 단기금리로 사용). 수준은 추정기간에 따라 ±20~40bp 달라질 수 있어 방향·변화 위주로 보세요."}};
 const US_MATS=[1,2,3,4,5,6,7,8,9,10];
@@ -2723,7 +2762,7 @@ const drawUsPath=()=>drawPath(us.cty,PATH_UST);
 $("#pathCmp").onchange=$("#pathDate").onchange=()=>drawUsPath();
 function drawPath(c,P){
   const M=DB.acm&&DB.acm[c];const id=P.chart,el=$("#"+id);if(plots[id]){plots[id].destroy();delete plots[id];}el.innerHTML="";
-  if(!M){$("#"+P.tbl).innerHTML="";$("#"+P.note).textContent="모형 데이터가 없습니다. 업데이트.bat 을 다시 실행하세요.";return;}
+  if(!M){$("#"+P.tbl).innerHTML="";$("#"+P.note).textContent="모형 데이터가 없습니다. 자동업데이트.bat 을 다시 실행하세요.";return;}
   const xsK=Object.keys(M.X).sort(),lastD=xsK[xsK.length-1];
   if(P.cty!==c||!$("#"+P.date).value){$("#"+P.date).value=lastD;P.cty=c;}
   $("#"+P.date).min=xsK[0];$("#"+P.date).max=lastD;
@@ -2829,7 +2868,7 @@ function kwdStats(arr,k,n){
 const zTxt=z=>z==null?"-":(z>0?"+":"")+z.toFixed(2)+"σ";
 const zZone=z=>z==null?"":Math.abs(z)>=2?(z>0?"+2σ 위":"−2σ 아래"):Math.abs(z)>=1?(z>0?"+1σ~+2σ":"−2σ~−1σ"):"±1σ 안";
 function drawKwd(){
-  if(!KW("TP",10)){$("#kwdStat").innerHTML='<p class="hint">Kim-Wright 데이터가 없습니다. 업데이트.bat 을 실행하세요.</p>';return;}
+  if(!KW("TP",10)){$("#kwdStat").innerHTML='<p class="hint">Kim-Wright 데이터가 없습니다. 자동업데이트.bat 을 실행하세요.</p>';return;}
   const n=kwd.mat;$("#kwdMat").value=n;$("#kwdY").checked=kwd.y;
   $$("#kwdWin button").forEach(b=>b.classList.toggle("on",b.dataset.w===kwd.win));
   const T=KW("TP",n),R=KW("RN",n),Y=KW("Y",n);
@@ -2979,7 +3018,7 @@ renders.tpu=()=>{
   $$("#tpuCty button").forEach(b=>b.classList.toggle("on",b.dataset.c===tpu.cty));$("#tpuMat").value=tpu.mat;
   const all=tpu.cty==="ALL";
   $("#tpuAllPanel").style.display=all?"":"none";$$(".tpuOne").forEach(x=>x.style.display=all?"none":"");$("#tpuMatWrap").style.display=all?"none":"";
-  if(!TPU.KR.a("TP",10)&&!TPU.US.a("TP",10)){$("#tpuAllTbl").innerHTML='<tr><td class="hint">ACM 데이터가 없습니다. 업데이트.bat 을 실행하세요.</td></tr>';return;}
+  if(!TPU.KR.a("TP",10)&&!TPU.US.a("TP",10)){$("#tpuAllTbl").innerHTML='<tr><td class="hint">ACM 데이터가 없습니다. 자동업데이트.bat 을 실행하세요.</td></tr>';return;}
   if(all)drawTpuAll();else{drawTpuDec();drawTpuVal();drawTpuSig();}
   drawTpuCmp();
 };
@@ -3044,7 +3083,7 @@ function drawKfCharts(){
 }
 renders.kfut=()=>{
   $$("#kfProd button").forEach(b=>b.classList.toggle("on",b.dataset.p===kf.prod));$("#kfMa").value=kf.ma;
-  const D=kfData();if(!D){$("#kfCards").innerHTML='<p class="hint">국채선물 데이터가 없습니다. INFO_DATA.xlsx 에 국채선물 시트를 넣고 업데이트.bat 을 실행하세요.</p>';return;}
+  const D=kfData();if(!D){$("#kfCards").innerHTML='<p class="hint">국채선물 데이터가 없습니다. INFO_DATA.xlsx 에 국채선물 시트를 넣고 자동업데이트.bat 을 실행하세요.</p>';return;}
   drawKfCards(D);drawKfCharts();
 };
 
@@ -3429,9 +3468,104 @@ if(BK){
   $("#bkTbl").onclick=e=>{const r=e.target.closest("tr[data-b]");if(!r)return;bk.sel=r.dataset.b;bkSave();drawBank();};
 }
 
+/* ---------- 은행: 예담 발행금리 ---------- */
+const YD=DB.yedam||null;
+let yd=Object.assign({freq:"W",ten:"03M",bank:"전체",at:null},store.get("yd",{}));
+const ydSave=()=>store.set("yd",yd);
+const YD_LAB={"01M":"1M","02M":"2M","03M":"3M","04M":"4M","05M":"5M","06M":"6M","07-08M":"7-8M","09M":"9M","10-11M":"10-11M","12M":"12M"};
+const YD_REP={"03M":91,"04M":121,"05M":152,"06M":182,"07-08M":228,"09M":273,"10-11M":319,"12M":365};
+const YD_SIE=["국민은행","신한은행","하나은행","우리은행","농협은행"];
+// 기간 시작·끝(초). 주 = 월요일부터 7일, 월 = 그 달
+const ydT0=p=>{if(p.length===7){const [y,m]=p.split("-").map(Number);return new Date(y,m-1,1).getTime()/1000;}return Date.parse(p+"T00:00:00")/1000;};
+const ydT1=p=>{if(p.length===7){const [y,m]=p.split("-").map(Number);return new Date(y,m,1).getTime()/1000;}return ydT0(p)+7*86400;};
+const ydX=p=>p.length===7?ydT0(p)+14*86400:ydT0(p)+4*86400;   // 그림 위치: 주 = 금요일, 월 = 15일
+const ydCache={};
+// 기간별 민평·기준금리 평균(일별 Yield Box 시리즈의 그 기간 평균)
+function ydMkt(f){
+  if(ydCache[f])return ydCache[f];
+  const P=YD[f].dates,names=["CD 3M","CD 6M","CD 9M","CD 1Y","A1 CP 3M","A1 CP 6M","A1 CP 9M","A1 CP 1Y","기준금리"];
+  const o=Object.fromEntries(names.map(n=>[n,P.map(()=>null)]));let i=0;
+  P.forEach((p,k)=>{const a=ydT0(p),b=ydT1(p);while(i<N&&TS[i]<a)i++;let j=i;const sum={},cnt={};
+    while(j<N&&TS[j]<b){for(const n of names){const v=BYNAME[n]&&BYNAME[n].v[j];if(v!=null){sum[n]=(sum[n]||0)+v;cnt[n]=(cnt[n]||0)+1;}}j++;}
+    for(const n of names)if(cnt[n])o[n][k]=sum[n]/cnt[n];});
+  return ydCache[f]=o;}
+// 민평 3M·6M·9M·1Y 를 만기구간 대표일수로 선형보간 (3M 미만은 없음)
+function ydInterp(M,pre,ten,k){const d=YD_REP[ten];if(!d)return null;
+  const xs=[91,182,273,365],ys=["3M","6M","9M","1Y"].map(t=>M[pre+" "+t][k]);if(ys.some(v=>v==null))return null;
+  if(d<=91)return ys[0];if(d>=365)return ys[3];let q=0;while(xs[q+1]<d)q++;return ys[q]+(ys[q+1]-ys[q])*(d-xs[q])/(xs[q+1]-xs[q]);}
+const ydR=(kind,bank,ten)=>{const a=YD[yd.freq][kind]?.[bank]?.[ten];return a?a.map(v=>v==null?null:v/1e4):null;};
+const ydA=(kind,bank,ten)=>YD[yd.freq][kind]?.[bank]?.[ten]||null;
+const ydRangeGet=YD?rangeBar($("#ydRange"),"yd","3Y",()=>{drawYdCharts();}):null;
+function drawYedam(){
+  if(!YD){$("#ydSec").innerHTML='<p class="hint">예담 발행금리 데이터가 없습니다. 플랫폼 폴더의 예담·CD 폴더에 Infomax 발행내역을 넣고 <b>예담업데이트.bat</b> 을 실행하세요.</p>';return;}
+  if(!YD.banks.includes(yd.bank))yd.bank="전체";if(!YD.tenors.includes(yd.ten))yd.ten="03M";
+  $$("#ydFreq button").forEach(b=>b.classList.toggle("on",b.dataset.f===yd.freq));
+  $("#ydTen").innerHTML=YD.tenors.map(t=>`<button data-t="${t}" class="${t===yd.ten?"on":""}">${YD_LAB[t]}</button>`).join("");
+  $("#ydBank").innerHTML=YD.banks.map(b=>`<option${b===yd.bank?" selected":""}>${b}</option>`).join("");
+  $("#ydAsOf").textContent=`예담 발행 ~${YD.last} · CD 발행 ~${YD.cdlast} · 민평 ~${DATES[LAST]}`;
+  $("#ydSrc").innerHTML=`출처: 인포맥스 예담(정기예금 유동화 ABSTB) 발행내역·CD 발행내역(발행금액 가중평균, 기초자산 정기예금만, 카타르국립은행 제외), CD 4사평균 AAA·CP 4사평균 A1 민평(적용일), 기준금리. 민평·기준금리는 ${yd.freq==="W"?"그 주":"그 달"} 일평균, 만기 사이는 3M·6M·9M·1Y 선형보간(1M·2M는 민평 없음). 주 = 월요일 시작. 갱신: 예담·CD 폴더에 새 파일을 넣고 <b>예담업데이트.bat</b>.`;
+  drawYdCharts();drawYdTbl();}
+function drawYdCharts(){
+  const f=yd.freq,P=YD[f].dates,X=P.map(ydX),M=ydMkt(f),ten=yd.ten,L=YD_LAB[ten],bn=yd.bank;
+  const y=ydR("r",bn,ten)||P.map(()=>null),amt=ydA("a",bn,ten)||P.map(()=>null);
+  let cdB=bn,cdr=ydR("cr",bn,ten);if(!cdr||cdr.every(v=>v==null)){cdB="전체";cdr=ydR("cr","전체",ten)||P.map(()=>null);}
+  const cdm=P.map((_,k)=>ydInterp(M,"CD",ten,k)),cpm=P.map((_,k)=>ydInterp(M,"A1 CP",ten,k)),base=M["기준금리"];
+  const [i0,i1]=ydRangeGet(),span=f==="M"?16*86400:4*86400,init=[TS[i0]-span,Math.max(TS[i1],X[X.length-1])+span];
+  const bl=bn==="전체"?"전체 은행":bn,cdl=cdB==="전체"?"전체":cdB;
+  $("#ydCmpTitle").textContent=`${bl} 예담 ${L} vs CD·CP (${f==="M"?"월간":"주간"})`;
+  const last=k=>{for(let q=P.length-1;q>=0;q--)if(y[q]!=null)return q;return -1;},lk=last();
+  $("#ydCmpNow").textContent=lk<0?"":`${P[lk]}${f==="W"?" 주":""} 예담 ${y[lk].toFixed(3)}% · 발행 ${fJo(amt[lk],2)}조`;
+  tsChart("ydCmp",[
+    {label:`예담 ${L}`,color:PAL[0],x:X,y,width:2.6},
+    {label:`CD 발행 ${L} (${cdl})`,color:PAL[1],x:X,y:cdr,width:1.6},
+    {label:`CD 민평 ${L}`,color:PAL[7],x:X,y:cdm,width:1.6,dash:[5,3]},
+    {label:`A1 CP 민평 ${L}`,color:PAL[3],x:X,y:cpm,width:1.6,dash:[5,3]},
+    {label:"기준금리",color:PAL[8],x:X,y:base,width:2,step:true},
+    {label:"예담 발행액 (우, 조)",color:PAL[0]+"55",x:X,y:amt.map(v=>v==null?null:v/1e4),bars:true,y2:true,barSize:[0.7,40],val:j=>amt[j]==null?"-":fJo(amt[j],2)+"조"}],
+    {height:320,init,y2unit:"조",y2dec:2,sync:"yd"});
+  const sp=(a,b)=>P.map((_,k)=>a[k]==null||b[k]==null?null:(a[k]-b[k])*100);
+  const S1=sp(y,cdr),S2=sp(y,cdm),S3=sp(y,cpm),S4=sp(y,base);
+  $("#ydSprTitle").textContent=`${bl} 예담 ${L} 스프레드 (bp)`;
+  $("#ydSprNow").textContent=lk<0?"":`${P[lk]} ` + [["CD발행",S1],["CD민평",S2],["CP민평",S3],["기준",S4]].filter(([,a])=>a[lk]!=null).map(([n,a])=>`${n} ${a[lk]>0?"+":""}${a[lk].toFixed(0)}`).join(" · ");
+  tsChart("ydSpr",[
+    {label:"− CD 발행",color:PAL[1],x:X,y:S1},{label:"− CD 민평",color:PAL[7],x:X,y:S2,width:2.2},
+    {label:"− A1 CP 민평",color:PAL[3],x:X,y:S3,width:2.2},{label:"− 기준금리",color:PAL[8],x:X,y:S4}],
+    {unit:"bp",zero:true,height:320,init,sync:"yd"});
+  // 은행별 (선택 만기)
+  const bks=["전체",...YD_SIE,...(YD_SIE.includes(bn)||bn==="전체"?[]:[bn])].filter(b=>YD[f].r[b]&&YD[f].r[b][ten]);
+  $("#ydBkTitle").textContent=`은행별 예담 ${L} (${f==="M"?"월간":"주간"})`;
+  tsChart("ydBk",bks.map((b,k)=>({label:b==="전체"?"전체":b.replace("은행",""),color:b==="전체"?css("--fg"):PAL[[1,2,3,5,6,9][k-1]??8],x:X,y:ydR("r",b,ten),width:b==="전체"?2.6:1.5})),
+    {height:330,init,sync:"yd"});}
+function drawYdTbl(){
+  const f=yd.freq,P=YD[f].dates,R=YD[f].r,A=YD[f].a;
+  const opts=P.slice(-26).reverse();if(!yd.at||!P.includes(yd.at)||yd.at>=P[P.length-1])yd.at=null;
+  const at=yd.at||P[P.length-1],k=P.indexOf(at);
+  $("#ydAt").innerHTML=opts.map(p=>`<option value="${p}"${p===at?" selected":""}>${p}${f==="W"?" 주":""}${p===P[P.length-1]?" (최근)":""}</option>`).join("");
+  $("#ydTblTitle").textContent=`은행 × 만기 예담 금리 · ${at}${f==="W"?" 주":""}`;
+  const tens=YD.tenors.filter(t=>R.전체?.[t]?.[k]!=null);
+  const tot=b=>tens.reduce((s,t)=>s+(A[b]?.[t]?.[k]||0),0);
+  const banks=YD.banks.filter(b=>b!=="전체"&&tot(b)>0).sort((a,b)=>tot(b)-tot(a));
+  const prev=(b,t)=>{const a=R[b]?.[t];if(!a)return null;for(let q=k-1;q>=0;q--)if(a[q]!=null)return a[q];return null;};
+  const all=banks.flatMap(b=>tens.map(t=>R[b]?.[t]?.[k])).filter(v=>v!=null),lo=Math.min(...all),hi=Math.max(...all);
+  const shade=v=>v==null||!(hi>lo)?"":`background:rgba(214,45,45,${(0.08+0.42*(v-lo)/(hi-lo)).toFixed(3)})`;
+  let h=`<thead><tr><th></th>${tens.map(t=>`<th>${YD_LAB[t]}</th>`).join("")}<th>발행(조)</th></tr></thead><tbody>`;
+  ["전체",...banks].forEach(b=>{const grp=b==="전체",sel=b===yd.bank?";outline:2px solid var(--amber);outline-offset:-2px":"";
+    h+=`<tr${grp?' class="fsep"':""} data-b="${b}" style="cursor:pointer"><td style="${grp?"font-weight:600":""}${sel}">${b}</td>`+tens.map(t=>{
+      const v=R[b]?.[t]?.[k];if(v==null)return '<td class="hint">·</td>';const pv=prev(b,t),d=pv==null?null:(v-pv)/100;
+      return `<td style="${grp?"font-weight:600":shade(v)}" title="발행 ${fJo(A[b][t][k],2)}조">${(v/1e4).toFixed(3)}${d==null?"":`<br><span class="hint ${cls(d)}" style="font-size:10.5px">${d>0?"+":""}${d.toFixed(0)}</span>`}</td>`;}).join("")+
+      `<td style="border-left:2px solid var(--line)${grp?";font-weight:600":""}">${fJo(tot(b),2)}</td></tr>`;});
+  $("#ydTbl").innerHTML=h+"</tbody>";}
+if(YD){
+  $("#ydFreq").onclick=e=>{const b=e.target.closest("button");if(!b)return;yd.freq=b.dataset.f;yd.at=null;ydSave();drawYedam();};
+  $("#ydTen").onclick=e=>{const b=e.target.closest("button");if(!b)return;yd.ten=b.dataset.t;ydSave();drawYedam();};
+  $("#ydBank").onchange=e=>{yd.bank=e.target.value;ydSave();drawYedam();};
+  $("#ydAt").onchange=e=>{yd.at=e.target.value;ydSave();drawYdTbl();};
+  $("#ydTbl").onclick=e=>{const r=e.target.closest("tr[data-b]");if(!r)return;yd.bank=r.dataset.b;ydSave();drawYedam();};
+}
+renders.bank=()=>{drawYedam();drawBank();};
+
 renders.flow=()=>{
-  drawBank();
-  if(!FL){$("#flCards").innerHTML='<p class="hint">수급 데이터가 없습니다. 플랫폼 폴더에 투자자별.xlsx 를 두고 업데이트.bat 을 실행하세요.</p>';return;}
+  if(!FL){$("#flCards").innerHTML='<p class="hint">수급 데이터가 없습니다. 플랫폼 폴더에 투자자별.xlsx 를 두고 자동업데이트.bat 을 실행하세요.</p>';return;}
   if(!FL_TS){FL_TS=FL.dates.map(d=>Date.parse(d+"T00:00:00")/1000);
     const ref=flSer("bal","전체","외국인","전체");FL_L=FL.dates.length-1;while(FL_L>0&&ref&&ref[FL_L]==null)FL_L--;}
   $("#flInv").innerHTML=FL_INVS.map(i=>`<button data-i="${i}" class="${i===fl.inv?"on":""}">${i}</button>`).join("");
