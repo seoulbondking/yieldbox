@@ -720,7 +720,7 @@ tr:hover td{background:var(--hover)}
         </div>
       </div>
       <div class="panel" style="margin-top:10px">
-        <div class="row" style="justify-content:space-between"><h2 id="bkBalTitle">잔액 추이</h2><span class="hint" id="bkBalNow"></span></div>
+        <div class="row" style="justify-content:space-between"><h2 id="bkBalTitle">잔액 추이</h2><span class="row" style="gap:10px"><span><label class="lbl">맨 아래</label><span class="seg" id="bkBase"></span></span><span class="hint" id="bkBalNow"></span></span></div>
         <div class="flshgrid">
           <div><h3 style="margin:0 0 2px;font-size:13px;font-weight:600">잔액 (조)</h3><div class="chart" id="bkBal" style="min-height:0"></div></div>
           <div><h3 style="margin:0 0 2px;font-size:13px;font-weight:600">비중 (%)</h3><div class="chart" id="bkShr" style="min-height:0"></div></div>
@@ -3471,7 +3471,10 @@ function drawBkNet(){
   const lg=$("#bkNet .u-legend");if(lg){const body=lg.tBodies[0]||lg,r=[...body.querySelectorAll(":scope>tr.u-series")].slice(1);
     r.slice(ins.length,2*ins.length).forEach(x=>x.style.display="none");r.slice(0,ins.length).reverse().forEach(x=>body.insertBefore(x,r[2*ins.length]||null));}}
 function drawBkBal(){
-  const ins=bkInsts(bk.sel),lab=BK.groups[bk.sel]?bk.sel+" 합계":bk.sel,TSB=BK.dates.map(d=>Date.parse(d+"T00:00:00")/1000);
+  // 맨 아래에 쌓을 상품을 고르면 그 상품부터 쌓음 (나머지는 원래 순서)
+  const ins0=bkInsts(bk.sel),base=ins0.includes(bk.base)?bk.base:ins0[0],ins=[base,...ins0.filter(i=>i!==base)];
+  $("#bkBase").innerHTML=ins0.map(i=>`<button data-i="${i}" class="${i===base?"on":""}">${i}</button>`).join("");
+  const lab=BK.groups[bk.sel]?bk.sel+" 합계":bk.sel,TSB=BK.dates.map(d=>Date.parse(d+"T00:00:00")/1000);
   const B=ins.map(i=>bkSer(bk.sel,i,"bal")||new Array(TSB.length).fill(null));
   const cumB=[];B.forEach((a,k)=>cumB.push(a.map((x,i)=>x==null?null:x/1e4+(k?cumB[k-1][i]||0:0))));
   const L=TSB.length-1,tot=B.reduce((s,a)=>s+(a[L]||0),0);
@@ -3501,6 +3504,7 @@ function drawBank(){
   $("#bkSrc").textContent=`출처: 인포맥스 은행채 발행·만기(발행일 기준), CD 발행, 정기예금 유동화(예담) 통계, ${BK.freq==="W"?"주간 (INFO_DATA 조달-* 시트, 매일 08:00 재조회)":"일별 (★시중은행 순발행.xlsx 저장 시점까지)"}.`;
   drawBkTbl();drawBkNet();drawBkBal();}
 if(BK){
+  $("#bkBase").onclick=e=>{const b=e.target.closest("button");if(!b)return;bk.base=b.dataset.i;bkSave();drawBkBal();};
   $("#bkPer").onclick=e=>{const b=e.target.closest("button");if(!b)return;bk.per=b.dataset.p;bkSave();drawBank();};
   // 월·분기: 다른 기간 보기에서 누르면 새로 시작, 월 선택 중이면 누를 때마다 더하거나 뺌 (수급 탭과 같은 방식)
   const bkPick=ms=>{if(bk.per!=="월선택"){bk.per="월선택";bk.ym.m=[...ms];}
