@@ -721,7 +721,10 @@ tr:hover td{background:var(--hover)}
       </div>
       <div class="panel" style="margin-top:10px">
         <div class="row" style="justify-content:space-between"><h2 id="bkBalTitle">잔액 추이</h2><span class="hint" id="bkBalNow"></span></div>
-        <div class="chart" id="bkBal" style="min-height:0"></div>
+        <div class="flshgrid">
+          <div><h3 style="margin:0 0 2px;font-size:13px;font-weight:600">잔액 (조)</h3><div class="chart" id="bkBal" style="min-height:0"></div></div>
+          <div><h3 style="margin:0 0 2px;font-size:13px;font-weight:600">비중 (%)</h3><div class="chart" id="bkShr" style="min-height:0"></div></div>
+        </div>
       </div>
       <p class="hint" style="margin:6px 0 0" id="bkSrc">출처: 인포맥스 은행채 발행·만기(발행일 기준), CD 발행, 정기예금 유동화(예담) 통계.</p>
     </div>
@@ -3475,8 +3478,14 @@ function drawBkBal(){
   $("#bkBalTitle").textContent=`${lab} 잔액 추이 (조) · ${ins.join(" + ")}`;
   $("#bkBalNow").textContent=`${BK.dates[L]} ${fJo(tot,1)}조 (`+ins.map((i,k)=>`${i} ${fJo(B[k][L],1)}`).join(" · ")+")";
   const ls=ins.map((i,k)=>({label:i,color:BK_COL[i],fill:BK_COL[i]+"cc",x:TSB,y:cumB[k],width:0.8,val:j=>B[k][j]==null?"-":fJo(B[k][j],2)+"조"})).reverse();
-  tsChart("bkBal",ls,{unit:"조",dec:1,adec:0,height:280,ysize:52,yrange:(u,lo,hi)=>[0,hi*1.05]});   // 쌓은 면적이라 0부터
-  const lg=$("#bkBal .u-legend");if(lg){const body=lg.tBodies[0]||lg;[...body.querySelectorAll(":scope>tr.u-series")].slice(1).reverse().forEach(r=>body.appendChild(r));}}
+  tsChart("bkBal",ls,{unit:"조",dec:1,adec:0,height:280,ysize:52,sync:"bkbal",yrange:(u,lo,hi)=>[0,hi*1.05]});   // 쌓은 면적이라 0부터
+  // 오른쪽: 상품별 잔액 비중 (100% 누적)
+  const T=TSB.map((_,j)=>B.reduce((t,a)=>t+(a[j]>0?a[j]:0),0));
+  const sh=B.map(a=>a.map((x,j)=>T[j]>0&&x!=null?Math.max(0,x)/T[j]*100:null));
+  const cumS=[];sh.forEach((a,k)=>cumS.push(a.map((x,j)=>x==null?null:x+(k?cumS[k-1][j]||0:0))));
+  tsChart("bkShr",ins.map((i,k)=>({label:i,color:BK_COL[i],fill:BK_COL[i]+"cc",x:TSB,y:cumS[k],width:0.8,val:j=>sh[k][j]==null?"-":sh[k][j].toFixed(1)+"%"})).reverse(),
+    {unit:"%",dec:1,adec:0,height:280,ysize:46,sync:"bkbal",yrange:[0,100]});
+  ["bkBal","bkShr"].forEach(id=>{const lg=$("#"+id+" .u-legend");if(lg){const body=lg.tBodies[0]||lg;[...body.querySelectorAll(":scope>tr.u-series")].slice(1).reverse().forEach(r=>body.appendChild(r));}});}
 function drawBank(){
   if(!BK){$("#bkSec").innerHTML='<p class="hint">은행 자금조달 데이터가 없습니다. 바탕화면\\인포맥스\\★시중은행 순발행.xlsx 를 저장한 뒤 업데이트하세요.</p>';return;}
   if(!BK.groups[bk.sel]&&!BK.banks.includes(bk.sel))bk.sel="시은";
