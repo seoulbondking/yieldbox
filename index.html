@@ -621,7 +621,7 @@ tr:hover td{background:var(--hover)}
         <p class="hint" style="margin:6px 0 0">칸을 누르면 오른쪽 차트가 그 섹터·만기로 바뀝니다. '순투자'(= 잔고 변화)를 고르면 오른쪽 차트도 주간 순투자로 바뀝니다. 통안증권은 3년 이하 구간만 있습니다.</p>
       </div>
       <div class="panel">
-        <div class="row" style="justify-content:space-between"><h2 id="flNetTitle">주간 순매수</h2><div id="flRange"></div></div>
+        <div class="row" style="justify-content:space-between"><h2 id="flNetTitle">주간 순매수</h2><div class="row" style="gap:8px"><span class="seg" id="flNf"><button data-f="D">일</button><button data-f="W">주</button><button data-f="M">월</button></span><div id="flRange"></div></div></div>
         <div class="chart" id="flNet" style="min-height:0"></div>
       </div>
     </div>
@@ -3087,9 +3087,9 @@ renders.kfut=()=>{
   drawKfCards(D);drawKfCharts();
 };
 
-/* ---------- 수급: 투자자별 장외 채권 잔고·순매수 (주간, DB.flow 는 억원) ---------- */
+/* ---------- 수급: 투자자별 장외 채권 잔고·순매수 (2026-12-15부터 일별, 예전 data.js 는 주간; DB.flow 는 억원) ---------- */
 const FL=DB.flow||null;
-let fl=Object.assign({inv:"외국인",per:"WTD",met:"bal",tm:"net",sec:"전체",ten:"전체",a:null,b:null,ym:{y:null,m:[]}},store.get("fl",{}));
+let fl=Object.assign({inv:"외국인",per:"WTD",nf:"W",met:"bal",tm:"net",sec:"전체",ten:"전체",a:null,b:null,ym:{y:null,m:[]}},store.get("fl",{}));
 if(!fl.ym||!Array.isArray(fl.ym.m))fl.ym={y:null,m:[]};
 const FL_INVS=["외국인","기금","보험","은행","운용"],FL_PARTS={운용:["투신","사모펀드"]},FL_POSN={운용:"투신"};
 const FL_PERS=["WTD","MTD","QTD","YTD","기간설정"];
@@ -3120,10 +3120,11 @@ function flWin(){
     const runs=[];let a=ix[0],b=ix[0];for(const k of ix.slice(1)){if(k===b+1)b=k;else{runs.push([a,b]);a=b=k;}}runs.push([a,b]);
     const w=[ix[0],ix[ix.length-1]];w.runs=runs;return w;}
   if(fl.per==="기간설정"){
-    const A=fl.a||D[Math.max(0,FL_L-12)],B=fl.b||last;let a=D.findIndex(d=>d>=A);if(a<0)a=FL_L;
+    const A=fl.a||D[Math.max(0,FL_L-(FL.freq==="D"?60:12))],B=fl.b||last;let a=D.findIndex(d=>d>=A);if(a<0)a=FL_L;
     let b=FL_L;while(b>0&&D[b]>B)b--;return a<=b?[a,b]:[b,a];}
-  if(fl.per==="WTD")return [FL_L,FL_L];
-  const key=d=>fl.per==="MTD"?d.slice(0,7):fl.per==="QTD"?d.slice(0,4)+"Q"+Math.ceil(+d.slice(5,7)/3):d.slice(0,4);
+  // WTD: 최근 날짜와 같은 주(월~일). 주간 자료면 마지막 한 줄
+  const mon=d=>{const t=new Date(d+"T00:00:00Z");t.setUTCDate(t.getUTCDate()-(t.getUTCDay()+6)%7);return t.toISOString().slice(0,10);};
+  const key=d=>fl.per==="WTD"?mon(d):fl.per==="MTD"?d.slice(0,7):fl.per==="QTD"?d.slice(0,4)+"Q"+Math.ceil(+d.slice(5,7)/3):d.slice(0,4);
   const k=key(last);let a=FL_L;while(a>0&&key(D[a-1])===k)a--;return [a,FL_L];}
 function flYmLabel(){const ms=new Set(fl.ym.m),q=[],rest=[];
   for(let k=1;k<=4;k++)if([3*k-2,3*k-1,3*k].every(m=>ms.has(m)))q.push(k);
@@ -3218,19 +3219,25 @@ function drawFlNet(){
   // 위 표가 '순투자'면 주간 순투자(= 직전 주 대비 잔고 변화), 아니면 순매수
   const ni=fl.tm==="chg",nm=ni?"순투자":"순매수";
   const [i0,i1]=flRangeGet(),a=ni?(b=>b&&b.map((v,k)=>{if(v==null)return null;let j=k-1;while(j>=0&&b[j]==null)j--;return j<0?null:v-b[j];}))(flSer("bal",fl.sec,fl.inv,fl.ten)):flSer("net",fl.sec,fl.inv,fl.ten);
-  $("#flNetTitle").textContent=`${fl.inv} 주간 ${nm} · ${fl.sec==="전체"?"채권 전체":fl.sec} · ${fl.ten==="전체"?"전 만기":fl.ten.replace("_","~")}`;
+  const nf=FL.freq==="D"?fl.nf||"W":fl.nf==="M"?"M":"W";
+  $$("#flNf button").forEach(b=>{b.classList.toggle("on",b.dataset.f===nf);b.disabled=FL.freq!=="D"&&b.dataset.f==="D";});
+  $("#flNetTitle").textContent=`${fl.inv} ${{D:"일별",W:"주간",M:"월간"}[nf]} ${nm} · ${fl.sec==="전체"?"채권 전체":fl.sec} · ${fl.ten==="전체"?"전 만기":fl.ten.replace("_","~")}`;
   if(!a){tsChart("flNet",[],{});return;}
   const t0=TS[i0],t1=TS[i1];let acc=0;
   // 연휴 주는 날짜가 하루·이틀 간격으로 붙어 있어(예: 12/30, 12/31) 막대 폭이 그 간격에 맞춰 가늘어짐
   // -> 각 날짜를 그 주 금요일로 맞추고 같은 주는 합쳐서 매주 같은 간격으로 그림
-  const wk=new Map();FL_TS.forEach((t,k)=>{const w=new Date(t*1000).getDay(),f=t+(w===0?-2:5-w)*86400,p=wk.get(f),v=a[k];
+  // 일: 날짜 그대로, 주: 그 주 금요일, 월: 그 달 15일 위치에 합침
+  const kf=t=>{if(nf==="D")return t;if(nf==="M"){const d=new Date(t*1000);return Date.parse(`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-15T00:00:00`)/1000;}
+    const w=new Date(t*1000).getDay();return t+(w===0?-2:5-w)*86400;};
+  const wk=new Map();FL_TS.forEach((t,k)=>{const f=kf(t),p=wk.get(f),v=a[k];
     wk.set(f,p==null?(v??null):v==null?p:p+v);});
   const X=[...wk.keys()].sort((p,q)=>p-q),W=X.map(t=>wk.get(t));
-  const cum=W.map((v,k)=>X[k]<t0||X[k]>t1+7*86400?null:(acc+=(v||0))/1e4);
+  const pad=nf==="M"?16*86400:nf==="D"?86400:4*86400;
+  const cum=W.map((v,k)=>X[k]<t0-(nf==="M"?16*86400:0)||X[k]>t1+(nf==="M"?20:7)*86400?null:(acc+=(v||0))/1e4);
   const ls=[{label:`${nm}(+)`,color:css("--up"),x:X,y:W.map(v=>v>0?v/1e4:null),bars:true,barSize:[0.8,60]},{label:ni?"순투자(−)":"순매도(−)",color:css("--down"),x:X,y:W.map(v=>v<0?v/1e4:null),bars:true,barSize:[0.8,60]},
     {label:"기간 누적 (우)",color:PAL[5],x:X,y:cum,width:2,y2:true}];
   // 양 끝 막대가 반만 보이지 않게 앞뒤로 반 주씩 여유
-  tsChart("flNet",ls,{unit:"조",y2unit:"조",dec:2,zero:true,height:300,init:[t0-4*86400,Math.max(t1,...X.filter(x=>x<=t1+6*86400))+4*86400],ysize:64});
+  tsChart("flNet",ls,{unit:"조",y2unit:"조",dec:2,zero:true,height:300,init:[t0-pad,Math.max(t1,...X.filter(x=>x<=t1+(nf==="M"?20:6)*86400))+pad],ysize:64});
   // 막대는 그 주 금요일 위치라, 진행 중인 주(예: 월요일 기준)는 끝날짜보다 오른쪽에 있음 -> 그 금요일까지 보이게
 }
 function drawFlMx(){
@@ -3382,6 +3389,7 @@ function flPickMonths(ms){
 $("#flM").onclick=e=>{const b=e.target.closest("button");if(!b||b.disabled)return;flPickMonths([+b.dataset.m]);};
 $("#flQ").onclick=e=>{const b=e.target.closest("button");if(!b||b.disabled)return;const q=+b.dataset.q;flPickMonths([3*q-2,3*q-1,3*q]);};
 $("#flY").onchange=()=>{fl.ym.y=+$("#flY").value;flSave();renders.flow();};
+$("#flNf").onclick=e=>{const b=e.target.closest("button");if(!b||b.disabled)return;fl.nf=b.dataset.f;flSave();drawFlNet();};
 $("#flMet").onclick=e=>{const b=e.target.closest("button");if(!b)return;fl.met=b.dataset.m;flSave();renders.flow();};
 $("#flTm").onclick=e=>{const b=e.target.closest("button");if(!b)return;fl.tm=b.dataset.m;flSave();renders.flow();};
 $("#flMx").onclick=e=>{const c=e.target.closest("td[data-s]");if(!c)return;fl.sec=c.dataset.s;fl.ten=c.dataset.t||"전체";flSave();drawFlMx();drawFlWho();drawFlNet();};
@@ -3411,7 +3419,7 @@ function bkWin(){
   const D=BK.dates,L=D.length-1,last=D[L],ix=[];
   if(bk.per==="월선택"){const y=String(bkYear()),ms=new Set(bk.ym.m);D.forEach((d,k)=>{if(d.slice(0,4)===y&&ms.has(+d.slice(5,7)))ix.push(k);});return ix;}
   if(bk.per==="기간설정"){const A=bk.a||D[Math.max(0,L-12)],B=bk.b||last;const [x,y]=A<=B?[A,B]:[B,A];D.forEach((d,k)=>{if(d>=x&&d<=y)ix.push(k);});return ix;}
-  if(bk.per==="WTD"){if(BK.freq==="W")return [L];const t=new Date(last+"T00:00:00Z"),w=t.getUTCDay();t.setUTCDate(t.getUTCDate()-w);const A=t.toISOString().slice(0,10);D.forEach((d,k)=>{if(d>=A)ix.push(k);});return ix;}
+  if(bk.per==="WTD"){if(BK.freq==="W")return [L];const t=new Date(last+"T00:00:00Z"),w=(t.getUTCDay()+6)%7;t.setUTCDate(t.getUTCDate()-w);const A=t.toISOString().slice(0,10);D.forEach((d,k)=>{if(d>=A)ix.push(k);});return ix;}
   if(bk.per==="1Y"){const t=new Date(last+"T00:00:00Z");t.setUTCFullYear(t.getUTCFullYear()-1);const A=t.toISOString().slice(0,10);D.forEach((d,k)=>{if(d>A)ix.push(k);});return ix;}
   const key=d=>bk.per==="MTD"?d.slice(0,7):bk.per==="QTD"?d.slice(0,4)+"Q"+Math.ceil(+d.slice(5,7)/3):d.slice(0,4);
   const kk=key(last);D.forEach((d,k)=>{if(key(d)===kk)ix.push(k);});return ix;}
@@ -3610,8 +3618,8 @@ renders.flow=()=>{
   for(const [id,v] of [["#flA",FL.dates[w[0]]],["#flB",FL.dates[w[1]]]]){const el=$(id);el.min=FL.dates[0];el.max=FL.dates[FL_L];el.value=v;}
   $$("#flMet button").forEach(b=>b.classList.toggle("on",b.dataset.m===fl.met));
   $$("#flTm button").forEach(b=>b.classList.toggle("on",b.dataset.m===fl.tm));
-  const nW=(w.runs||[w]).reduce((n,[a,b])=>n+b-a+1,0);
-  $("#flAsOf").textContent=`기준 ${FL.dates[FL_L]} 주 · ${fl.per==="월선택"?flYmLabel()+" · ":""}${FL.dates[w[0]]} ~ ${FL.dates[w[1]]} (${nW}주) · 단위 조원`;
+  const nW=(w.runs||[w]).reduce((n,[a,b])=>n+b-a+1,0),U=FL.freq==="D"?"영업일":"주";
+  $("#flAsOf").textContent=`기준 ${FL.dates[FL_L]}${FL.freq==="D"?"":" 주"} · ${fl.per==="월선택"?flYmLabel()+" · ":""}${FL.dates[w[0]]} ~ ${FL.dates[w[1]]} (${nW}${U}) · 단위 조원`;
   drawFlow();drawFlPos();drawFlShare();
 };
 
