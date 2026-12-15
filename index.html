@@ -233,6 +233,7 @@ tr:hover td{background:var(--hover)}
     <button data-tab="spread">스프레드</button>
     <button data-tab="flow">수급</button>
     <button data-tab="bank">은행</button>
+    <button data-tab="bkbond">은행채</button>
     <button data-tab="roll">롤다운</button>
     <button data-tab="kfut">국채선물</button>
     <button data-tab="fwd">선도금리</button>
@@ -730,6 +731,61 @@ tr:hover td{background:var(--hover)}
     </div>
   </section>
 
+  <!-- 은행채 세부 -->
+  <section class="tab" id="tab-bkbond">
+    <div class="row" style="justify-content:space-between;margin:0 0 8px;flex-wrap:wrap;gap:8px">
+      <h2 style="margin:0">은행채 세부 · 잔존 종목 스냅샷</h2>
+      <span class="hint" id="bbAsOf"></span>
+    </div>
+    <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:6px"><label class="lbl">은행</label><span class="seg" id="bbSel"></span></div>
+    <div id="bbSec">
+      <div class="row" style="justify-content:space-between;margin:18px 0 8px;flex-wrap:wrap;gap:8px">
+        <h2 style="margin:0">은행채 상환 예정 · 콜 기준 · 원래 발행 만기별</h2>
+        <span class="row" style="gap:10px;flex-wrap:wrap"><span><label class="lbl">단위</label><span class="seg" id="bbFq"><button data-f="M">월별</button><button data-f="Q">분기별</button></span></span><span><label class="lbl">기간</label><span class="seg" id="bbH"></span></span></span>
+      </div>
+      <div class="usgrid flgrid flstretch">
+        <div class="panel">
+          <div class="row" style="justify-content:space-between"><h2 id="bbTblTitle">월별 상환</h2><span class="hint" id="bbTblNote"></span></div>
+          <div class="tblwrap" style="max-height:520px"><table id="bbTbl"></table></div>
+          <p class="hint" style="margin:6px 0 0">단위: 조원. 칸 아래 작은 숫자는 그 달(분기) 상환액 중 비중. 분기별의 첫 분기는 기준월부터만 셉니다. 원래 발행 만기 = 발행일~만기일(영구채는 따로).</p>
+        </div>
+        <div class="panel">
+          <div class="row" style="justify-content:space-between"><h2 id="bbChTitle">월별 상환 (조)</h2></div>
+          <div class="chart" id="bbChart" style="min-height:0"></div>
+          <div class="tblwrap" style="max-height:none;margin-top:8px"><table id="bbSum"></table></div>
+        </div>
+      </div>
+      <p class="hint" style="margin:6px 0 0" id="bbSrc"></p>
+    </div>
+    <div id="btSec">
+      <div class="row" style="justify-content:space-between;margin:18px 0 8px;flex-wrap:wrap;gap:8px">
+        <h2 style="margin:0" id="btTitle">은행별 잔액 테너 구성</h2>
+        <span><label class="lbl">구간 기준</label><span class="seg" id="btBasis"><button data-b="orig">원래 발행 만기</button><button data-b="origc">원래 발행 만기 (콜 기준)</button><button data-b="call">잔존 (콜 기준)</button><button data-b="mat">잔존 (만기 기준)</button></span></span>
+      </div>
+      <div class="panel">
+        <div class="tblwrap" style="max-height:none"><table id="btTbl"></table></div>
+        <p class="hint" style="margin:6px 0 0" id="btNote"></p>
+      </div>
+    </div>
+    <div id="biSec">
+      <div class="row" style="justify-content:space-between;margin:18px 0 8px;flex-wrap:wrap;gap:8px">
+        <h2 style="margin:0" id="biTitle">최근 발행 · 원래 만기별</h2>
+        <span class="row" style="gap:8px;flex-wrap:wrap"><label class="lbl">만기</label><span class="seg" id="biBasis"><button data-b="orig">만기 기준</button><button data-b="origc">콜 기준</button></span><label class="lbl">기간</label><span class="seg" id="biPer"></span><span class="hint" id="biRange"></span></span>
+      </div>
+      <div>
+        <div class="panel">
+          <div class="row" style="justify-content:space-between"><h2 id="biTblTitle">은행별 발행</h2><span class="hint" id="biTblNote"></span></div>
+          <div class="tblwrap" style="max-height:none"><table id="biTbl"></table></div>
+        </div>
+        <div class="panel" style="margin-top:10px">
+          <div class="row" style="justify-content:space-between"><h2 id="biChTitle">발행 추이</h2></div>
+          <div class="chart" id="biChart" style="min-height:0"></div>
+        </div>
+      </div>
+      <p class="hint" style="margin:6px 0 0">발행은 지금 남아 있는 종목의 발행일로 셉니다. 기준일 전에 이미 만기·콜 상환된 종목은 목록에 없어서 빠집니다. 그래서 기간이 길수록 짧은 만기(예: 6개월 전 발행한 3M·6M물)가 적게 잡히고, 1년 넘게 거슬러 가면 1Y 이하물은 거의 안 보입니다. 정확한 발행 총액은 은행 탭의 순발행(인포맥스 발행 통계)을 보세요.</p>
+    </div>
+  </section>
+
   <!-- 국채선물 -->
   <section class="tab" id="tab-kfut">
     <div class="row" style="margin-bottom:10px">
@@ -1029,7 +1085,7 @@ function rangeBar(el,key,def,onChange){
 const plots={};
 // 축 기준선(border)은 간격선(grid)과 구분되게 진하게: 라이트 검정, 다크 밝은 회색
 function axis(extra){const g=css("--grid"),m=css("--axis"),b=css("--axisline");return Object.assign({stroke:m,border:{show:true,stroke:b,width:1},grid:{stroke:g,width:1},ticks:{show:true,stroke:b,width:1,size:5}},extra||{});}
-function tsChart(id,lines,{unit="%",height=380,zero=false,init=null,sync=null,shade=null,bands=null,onCursor=null,y2unit="bp",regions=null,ysize=null,padR=null,y2size=null,dec:decOpt=null,adec=null,cursorSync=true,yrange=null,y2dec=3}={}){
+function tsChart(id,lines,{unit="%",height=380,zero=false,init=null,sync=null,shade=null,bands=null,onCursor=null,y2unit="bp",regions=null,ysize=null,padR=null,y2size=null,dec:decOpt=null,adec=null,cursorSync=true,yrange=null,y2dec=3,shadeLabel="통계 제외",xval=null}={}){
   const el=document.getElementById(id);
   if(plots[id]){plots[id].destroy();delete plots[id];}
   el.innerHTML="";
@@ -1038,7 +1094,7 @@ function tsChart(id,lines,{unit="%",height=380,zero=false,init=null,sync=null,sh
   const fmtU=(v,u,d)=>u==="계약"?Math.round(v).toLocaleString()+"계약":u==="bp"?v.toFixed(1)+"bp":v.toFixed(d);
   const opts={width:el.clientWidth||800,height,
     scales:{x:{time:true}},
-    series:[{value:(u,v)=>v==null?"-":new Date(v*1000).toLocaleDateString("ko-KR")},
+    series:[{value:(u,v)=>v==null?"-":xval?xval(v):new Date(v*1000).toLocaleDateString("ko-KR")},
       ...lines.map(l=>({label:l.label,stroke:l.color,width:l.width||1.9,dash:l.dash,spanGaps:true,
         // y2: 오른쪽 보조축(bp). fill 은 0 기준 반투명 면
         scale:l.y2?"y2":"y",fill:l.fill,fillTo:l.fill?(()=>0):undefined,
@@ -1094,7 +1150,7 @@ function tsChart(id,lines,{unit="%",height=380,zero=false,init=null,sync=null,sh
     for(let x=a-H;x<b;x+=8*d){c.beginPath();c.moveTo(x,T+H);c.lineTo(x+H,T);c.stroke();}
     c.restore();c.save();c.strokeStyle=dark?"rgba(255,255,255,.35)":"rgba(0,0,0,.3)";c.setLineDash([3*d,3*d]);c.lineWidth=1*d;
     for(const x of [a,b]){c.beginPath();c.moveTo(x,T);c.lineTo(x,T+H);c.stroke();}
-    c.setLineDash([]);c.font=`600 ${11*d}px sans-serif`;c.textAlign="left";c.fillStyle=dark?"#d4d4d4":"#444";c.fillText("통계 제외",a+5*d,T+15*d);c.restore();});
+    c.setLineDash([]);c.font=`600 ${11*d}px sans-serif`;c.textAlign="left";c.fillStyle=dark?"#d4d4d4":"#444";c.fillText(shadeLabel,a+5*d,T+15*d);c.restore();});
   if(zero)opts.hooks.draw.push(u=>{const y=u.valToPos(0,"y",true);if(y<u.bbox.top||y>u.bbox.top+u.bbox.height)return;const c=u.ctx;c.save();c.strokeStyle=css("--fg");c.globalAlpha=.45;c.lineWidth=devicePixelRatio;c.setLineDash([4,4]);c.beginPath();c.moveTo(u.bbox.left,y);c.lineTo(u.bbox.left+u.bbox.width,y);c.stroke();c.restore();});
   plots[id]=new uPlot(opts,[lines[0].x,...lines.map(l=>l.y)],el);plots[id]._sync=sync;
   if(init)plots[id].setScale("x",{min:init[0],max:init[1]});
@@ -3517,6 +3573,162 @@ if(BK){
   $("#bkFreq").onclick=e=>{const b=e.target.closest("button");if(!b)return;bk.freq=b.dataset.f;bkSave();drawBkNet();};
   $("#bkTbl").onclick=e=>{const r=e.target.closest("tr[data-b]");if(!r)return;bk.sel=r.dataset.b;bkSave();drawBank();};
 }
+
+/* ---------- 은행: 은행채 상환 예정 (은행채.xlsx 잔존 목록, 콜 기준) ---------- */
+const BB=DB.bkbond||null;
+let bb=Object.assign({sel:"전체",h:24,fq:"M",tb:"orig",ip:"3M",ib:"orig"},store.get("bb",{}));
+const bbSave=()=>store.set("bb",bb);
+const BB_COL=["#bfdbfe","#93c5fd","#60a5fa","#3b82f6","#1d4ed8","#1e3a8a","#ea580c"];
+const BB_HS=[[12,"12M"],[24,"24M"],[36,"36M"],[60,"5Y"],[120,"10Y"]];
+// 선택(전체·그룹·은행) -> 원래 만기별 월 배열과 '이후' 합
+function bbAgg(sel){
+  const bs=sel==="전체"?BB.banks:BB.groups[sel]||[sel],M=BB.months.length;
+  const m=BB.tenors.map(t=>{const o=new Array(M).fill(0);bs.forEach(b=>{const a=BB.d[b]?.m[t];if(a)a.forEach((v,i)=>o[i]+=v);});return o;});
+  const after=BB.tenors.map(t=>bs.reduce((s,b)=>s+(BB.d[b]?.after[t]||0),0));
+  const S=bs.reduce((o,b)=>{const x=BB.sum[b];if(x){o.bal+=x.bal;o.perp+=x.perp;o.frn+=x.frn;o.eff+=x.eff*x.bal;o.rm+=(x.rm||0)*(x.bal-x.perp);}return o;},{bal:0,perp:0,frn:0,eff:0,rm:0});
+  return {m,after,S};}
+function drawBb(){
+  if(!BB){$("#bbSec").innerHTML='<p class="hint">은행채 상환 데이터가 없습니다. 인포맥스 은행채 잔존 목록을 플랫폼\\은행채.xlsx 로 저장한 뒤 자동업데이트.bat 을 실행하세요.</p>';return;}
+  $("#bbH").innerHTML=BB_HS.map(([h,l])=>`<button data-h="${h}" class="${h===bb.h?"on":""}">${l}</button>`).join("");
+  let {m,after,S}=bbAgg(bb.sel),H=Math.min(bb.h,BB.months.length),T=BB.tenors,mon=BB.months.slice(0,H);
+  // 분기별: 월 배열을 분기로 합침(첫 분기는 기준월부터라 일부만)
+  const Q=bb.fq==="Q",FQ=Q?"분기별":"월별";
+  $$("#bbFq button").forEach(b=>b.classList.toggle("on",b.dataset.f===bb.fq));
+  if(Q){const qk=mo=>mo.slice(0,4)+"-Q"+Math.ceil(+mo.slice(5)/3),ks=[...new Set(BB.months.map(qk))],ix=BB.months.map(mo=>ks.indexOf(qk(mo)));
+    m=m.map(a=>{const o=ks.map(()=>0);a.forEach((v,i)=>o[ix[i]]+=v);return o;});mon=[...new Set(mon.map(qk))];H=mon.length;}
+  const lb=mo=>Q?`${mo.slice(2,4)}.${mo.slice(-1)}Q`:mo.slice(2).replace("-",".");
+  const tot=mon.map((_,i)=>m.reduce((s,a)=>s+a[i],0));
+  const rest=T.map((_,k)=>m[k].slice(H).reduce((a,b)=>a+b,0)+after[k]);
+  const lab=BB.groups[bb.sel]?bb.sel+" 합계":bb.sel;
+  // 표: 월 × 원래 만기
+  const used=T.map((_,k)=>m[k].slice(0,H).some(v=>v)||rest[k]);
+  const mx=Math.max(1,...tot);
+  $("#bbTblTitle").textContent=`${lab} ${FQ} 상환 (원래 발행 만기별)`;
+  const tH=tot.reduce((a,b)=>a+b,0);
+  $("#bbTblNote").textContent=`${lb(mon[0])} ~ ${lb(mon[H-1])} 합 ${fJo(tH,1)}조 · 잔액 ${fJo(S.bal,1)}조의 ${S.bal?(tH/S.bal*100).toFixed(0):0}%`;
+  const cell=(v,t)=>v?`<td>${(v/1e4).toFixed(2)}<br><span class="hint" style="font-size:10.5px">${(v/t*100).toFixed(0)}%</span></td>`:'<td class="hint">·</td>';
+  let h=`<thead><tr><th>${Q?"상환 분기":"상환월"}</th>${T.map((t,k)=>used[k]?`<th><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${BB_COL[k]};margin-right:3px"></span>${t}</th>`:"").join("")}<th>합계</th></tr></thead><tbody>`;
+  mon.forEach((mo,i)=>{h+=`<tr${(Q?mo.endsWith("Q1"):mo.endsWith("-01"))&&i?' class="fsep"':""}><td style="white-space:nowrap">${lb(mo)}</td>${T.map((_,k)=>used[k]?cell(m[k][i],tot[i]):"").join("")}<td style="font-weight:600;border-left:2px solid var(--line);${heat(tot[i],mx,false)}">${fJo(tot[i],2)}</td></tr>`;});
+  const rt=rest.reduce((a,b)=>a+b,0);
+  if(rt)h+=`<tr class="fsep"><td>이후</td>${T.map((_,k)=>used[k]?cell(rest[k],rt):"").join("")}<td style="font-weight:600;border-left:2px solid var(--line)">${fJo(rt,2)}</td></tr>`;
+  const all=T.map((_,k)=>m[k].slice(0,H).reduce((a,b)=>a+b,0)+rest[k]),at=all.reduce((a,b)=>a+b,0);
+  h+=`<tr class="fsep" style="font-weight:600"><td>잔액</td>${T.map((_,k)=>used[k]?cell(all[k],at):"").join("")}<td style="border-left:2px solid var(--line)">${fJo(at,2)}</td></tr>`;
+  $("#bbTbl").innerHTML=h+"</tbody>";
+  // 차트: 월별 쌓은 막대 (아래 = 짧은 만기)
+  const X=mon.map(mo=>Q?new Date(+mo.slice(0,4),(+mo.slice(-1)-1)*3+1,15).getTime()/1000:Date.parse(mo+"-15T00:00:00")/1000);
+  const cum=[];T.forEach((_,k)=>cum.push(mon.map((_,i)=>{let s=0;for(let q=0;q<=k;q++)s+=m[q][i];return s?s/1e4:null;})));
+  const ls=T.map((t,k)=>({label:t,color:BB_COL[k],x:X,y:cum[k],bars:true,barSize:[0.8,40],val:i=>m[k][i]?fJo(m[k][i],2)+"조":"-"})).filter((_,k)=>used[k]).reverse();
+  $("#bbChTitle").textContent=`${lab} ${FQ} 상환 (조) · 콜 기준`;
+  tsChart("bbChart",ls,{unit:"조",dec:1,height:320,ysize:48,init:[X[0]-(Q?50:20)*86400,X[X.length-1]+(Q?50:20)*86400],xval:v=>{const d=new Date(v*1000);return Q?`${d.getFullYear()}년 ${Math.floor(d.getMonth()/3)+1}분기`:`${d.getFullYear()}년 ${d.getMonth()+1}월`;},yrange:(u,lo,hi)=>[0,hi*1.05]});
+  {const lg=$("#bbChart .u-legend");if(lg){const body=lg.tBodies[0]||lg;[...body.querySelectorAll(":scope>tr.u-series")].slice(1).reverse().forEach(r=>body.appendChild(r));}}
+  // 요약: 은행별 (선택이 그룹·전체면 그 안의 은행들)
+  const rows=(bb.sel==="전체"?BB.banks:BB.groups[bb.sel]||[bb.sel]);
+  const y1=b=>{const a=BB.d[b];return a?T.reduce((s,t)=>s+a.m[t].slice(0,12).reduce((x,y)=>x+y,0),0):0;};
+  let sh=`<thead><tr><th></th><th>잔액</th><th>영구채</th><th>FRN</th><th>잔존(만기)</th><th>잔존(콜)</th><th>1년 내 상환</th></tr></thead><tbody>`;
+  const line=(nm,x,y,bold)=>`<tr${bold?' class="fsep" style="font-weight:600"':` data-s="${nm}" style="cursor:pointer"`}><td>${nm}</td><td>${fJo(x.bal,1)}</td><td>${x.perp?fJo(x.perp,1):"·"}</td><td>${x.bal?(x.frn/x.bal*100).toFixed(0)+"%":"-"}</td><td>${x.bal-x.perp?(x.rm/(x.bal-x.perp)).toFixed(2)+"Y":"-"}</td><td>${x.bal?(x.eff/x.bal).toFixed(2)+"Y":"-"}</td><td>${x.bal?(y/x.bal*100).toFixed(0)+"%":"-"}</td></tr>`;
+  rows.forEach(b=>{const x=BB.sum[b];if(x)sh+=line(b,{bal:x.bal,perp:x.perp,frn:x.frn,eff:x.eff*x.bal,rm:(x.rm||0)*(x.bal-x.perp)},y1(b),false);});
+  if(rows.length>1)sh+=line(lab,S,rows.reduce((s,b)=>s+y1(b),0),true);
+  $("#bbSum").innerHTML=sh+"</tbody>";
+  const K=BB.kinds||{},kj=Object.entries(K).filter(([k])=>k!=="만기").map(([k,v])=>`${k} ${fJo(v,1)}조`).join(", ");
+  $("#bbSrc").textContent=`출처: 인포맥스 은행채 잔존 종목(플랫폼\\은행채.xlsx, ${BB.asof} 기준, 파일 저장 ${BB.file}). 상환월 = 만기일, 단 영구채(신종)는 발행 후 콜 연수(이름의 '영구5갑' 등, 없으면 5년), 만기 있는 콜채는 평가사 M.Dur 로 역산한 시점. 변동금리채는 만기일. (${kj})`;}
+if(BB){
+  $("#bbSel").onclick=e=>{const b=e.target.closest("button");if(!b)return;bb.sel=b.dataset.s;bbSave();renders.bkbond();};
+  $("#bbFq").onclick=e=>{const b=e.target.closest("button");if(!b)return;bb.fq=b.dataset.f;bbSave();drawBb();};
+  $("#bbH").onclick=e=>{const b=e.target.closest("button");if(!b)return;bb.h=+b.dataset.h;bbSave();drawBb();};
+  $("#bbSum").onclick=e=>{const r=e.target.closest("tr[data-s]");if(!r)return;bb.sel=r.dataset.s;bbSave();renders.bkbond();};
+  $("#btBasis").onclick=e=>{const b=e.target.closest("button");if(!b)return;bb.tb=b.dataset.b;bbSave();drawBt();};
+  $("#biBasis").onclick=e=>{const b=e.target.closest("button");if(!b)return;bb.ib=b.dataset.b;bbSave();drawBi();};
+  $("#biPer").onclick=e=>{const b=e.target.closest("button");if(!b)return;bb.ip=b.dataset.p;bbSave();drawBi();};
+  $("#btTbl").onclick=$("#biTbl").onclick=e=>{const r=e.target.closest("tr[data-s]");if(!r)return;bb.sel=r.dataset.s;bbSave();renders.bkbond();};
+}
+/* ---------- 은행채 세부: 테너 분석 · 최근 발행 (종목 목록 기반) ---------- */
+const DAY=864e5;
+const BB_IT=[[200,"6M이하"],[350,"6M~1Y"],[380,"1Y"],[560,"1~1.5Y"],[745,"1.5~2Y"],[1110,"2~3Y"],[1840,"3~5Y"],[1e9,"5Y초과"]];   // 원래 발행 만기(일수 상한)
+const BB_RT=[[92,"3M이하"],[183,"3~6M"],[366,"6M~1Y"],[731,"1~2Y"],[1096,"2~3Y"],[1827,"3~5Y"],[3653,"5~10Y"],[1e9,"10Y초과"]];  // 잔존
+const BB_C9=["#e0ecff","#c7dcfe","#a5c8fd","#7fb0fb","#5a95f5","#3b78e7","#2557c9","#1e3a8a","#ea580c"];
+const BB_A=BB?Date.parse(BB.asof+"T00:00:00"):0;
+const BBX=BB&&BB.bonds?BB.bonds.map(([bi,iss,mat,amt,ti,red,k])=>{const it=Date.parse(iss+"T00:00:00"),mt=mat?Date.parse(mat+"T00:00:00"):null,rt=Date.parse(red+"T00:00:00");
+  return {b:BB.banks[bi],iss,it,mt,amt,rt,k,od:mt?(mt-it)/DAY:null};}):[];
+const bbBk=(d,T)=>{const i=T.findIndex(([l])=>d<=l);return i<0?T.length-1:i;};
+const bbIt=x=>x.od==null?8:bbBk(x.od,BB_IT);
+// 원래 발행 만기(콜 기준) = 발행일 ~ 상환일(영구채는 콜, 콜채는 M.Dur 역산 시점, 나머지는 만기). 영구채도 만기 구간으로 들어감
+const bbItC=x=>x.k===2||x.k===3?bbBk((x.rt-x.it)/DAY,BB_IT):bbIt(x);
+const bbYr=(a,w)=>w?a/w:null;
+// 표에 넣을 행: 은행 하나면 [은행, 그 그룹, 전체], 그룹이면 [소속 은행들, 그룹, 전체], 전체면 그룹별로 묶어 전부
+function bbRows(){
+  const G=BB.groups,gOf=b=>Object.keys(G).find(g=>G[g].includes(b)),s=bb.sel,all={nm:"전체",bs:BB.banks,lvl:2};
+  if(s==="전체"){const r=[];Object.keys(G).forEach(g=>{if(!G[g].length)return;G[g].forEach(b=>r.push({nm:b,bs:[b],lvl:0}));r.push({nm:g,bs:G[g],lvl:1});});
+    BB.banks.filter(b=>!gOf(b)).forEach(b=>r.push({nm:b,bs:[b],lvl:0}));r.push(all);return r;}
+  if(G[s])return [...G[s].map(b=>({nm:b,bs:[b],lvl:0})),{nm:s,bs:G[s],lvl:1},all];
+  const g=gOf(s);return [{nm:s,bs:[s],lvl:0},...(g?[{nm:g,bs:G[g],lvl:1}]:[]),all];}
+// 행 × 구간 표 (칸: 조 + 행 안 비중, 구성 막대, 추가 열)
+function bbTable(el,rows,labels,ex){
+  const used=labels.map((_,k)=>rows.some(r=>r.v[k]));
+  const mx=Math.max(1,...rows.filter(r=>!r.lvl).map(r=>r.tot));
+  let h=`<thead><tr><th></th>${labels.map((t,k)=>used[k]?`<th><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${BB_C9[k]};margin-right:3px;border:1px solid var(--line)"></span>${t}</th>`:"").join("")}<th>구성</th>${ex.map(e=>`<th>${e[0]}</th>`).join("")}</tr></thead><tbody>`;
+  rows.forEach(r=>{const bold=r.lvl?"font-weight:600":"",sel=r.nm===bb.sel?";outline:2px solid var(--amber);outline-offset:-2px":"";
+    h+=`<tr${r.lvl?' class="fsep"':""} data-s="${r.nm}" style="cursor:pointer;${bold}"><td style="white-space:nowrap${sel}">${r.lvl===1?r.nm+" 합계":r.nm}</td>`+
+      labels.map((_,k)=>!used[k]?"":r.v[k]?`<td>${(r.v[k]/1e4).toFixed(2)}<br><span class="hint" style="font-size:10.5px">${(r.v[k]/r.tot*100).toFixed(0)}%</span></td>`:'<td class="hint">·</td>').join("")+
+      `<td style="min-width:150px"><div style="display:flex;height:12px;border-radius:2px;overflow:hidden;background:var(--line)">${r.tot?r.v.map((x,k)=>x?`<span title="${labels[k]} ${(x/r.tot*100).toFixed(1)}%" style="width:${x/r.tot*100}%;background:${BB_C9[k]}"></span>`:"").join(""):""}</div></td>`+
+      ex.map((e,j)=>`<td style="${j===0?"border-left:2px solid var(--line);"+(r.lvl?"":heat(r.tot,mx,false)):""}">${e[1](r)}</td>`).join("")+`</tr>`;});
+  $(el).innerHTML=h+"</tbody>";}
+function bbStats(bs,f){const S=new Set(bs),o={n:0,tot:0,frn:0,perp:0,od:0,odw:0,rm:0,rmw:0,rc:0};
+  BBX.forEach(x=>{if(!S.has(x.b)||!f(x))return;o.n++;o.tot+=x.amt;if(x.k===1)o.frn+=x.amt;if(x.k===2)o.perp+=x.amt;
+    else{o.od+=x.od/365.25*x.amt;o.odw+=x.amt;o.rm+=Math.max(0,(x.mt-BB_A)/DAY/365.25)*x.amt;}o.rc+=Math.max(0,(x.rt-BB_A)/DAY/365.25)*x.amt;});return o;}
+const bbPct=(a,b)=>b?(a/b*100).toFixed(0)+"%":"-";
+function drawBt(){
+  const tb=bb.tb;$$("#btBasis button").forEach(b=>b.classList.toggle("on",b.dataset.b===tb));
+  const labels=tb==="orig"?[...BB_IT.map(t=>t[1]),"영구(신종)"]:tb==="origc"?BB_IT.map(t=>t[1]):tb==="mat"?[...BB_RT.map(t=>t[1]),"영구(신종)"]:BB_RT.map(t=>t[1]);
+  const bk=tb==="orig"?bbIt:tb==="origc"?bbItC:tb==="mat"?(x=>x.mt==null?8:bbBk((x.mt-BB_A)/DAY,BB_RT)):(x=>bbBk((x.rt-BB_A)/DAY,BB_RT));
+  const rows=bbRows().map(r=>{const S=new Set(r.bs),v=labels.map(()=>0);BBX.forEach(x=>{if(S.has(x.b))v[bk(x)]+=x.amt;});const st=bbStats(r.bs,()=>true);return {...r,v,tot:st.tot,st};});
+  $("#btTitle").textContent=`은행별 잔액 테너 구성 · ${tb==="orig"?"원래 발행 만기":tb==="origc"?"원래 발행 만기 (콜 기준)":tb==="mat"?"잔존 만기":"잔존 (콜 기준)"}`;
+  bbTable("#btTbl",rows,labels,[["잔액",r=>fJo(r.tot,1)],["평균 발행만기",r=>r.st.odw?(r.st.od/r.st.odw).toFixed(2)+"Y":"-"],["잔존(만기)",r=>r.st.odw?(r.st.rm/r.st.odw).toFixed(2)+"Y":"-"],["잔존(콜)",r=>r.st.tot?(r.st.rc/r.st.tot).toFixed(2)+"Y":"-"],["FRN",r=>bbPct(r.st.frn,r.tot)],["영구채",r=>r.st.perp?fJo(r.st.perp,1):"·"]]);
+  $("#btNote").textContent=`단위: 조원. 칸 아래 작은 숫자는 그 행 잔액 중 비중. 원래 발행 만기 = 발행일~만기일, (콜 기준) = 발행일~콜 시점(영구채·콜채가 5Y 등 콜 구간으로 들어감). 잔존(콜 기준)은 영구채를 콜 시점, 콜채를 M.Dur 역산 시점으로 봅니다(위 상환 표와 같은 기준). 평균 발행만기·잔존(만기)는 영구채 제외, 잔존(콜)은 포함. FRN = 이름에 (변)·변동 등이 있는 변동금리채. 행을 누르면 그 은행(그룹)으로 바뀝니다.`;}
+const BB_IP=[["1W",7],["2W",14],["4W",28],["8W",56],["13W",91],["1M",-1],["3M",-3],["6M",-6],["12M",-12],["YTD",0]];
+function bbFrom(p){const A=new Date(BB_A),n=BB_IP.find(x=>x[0]===p)[1];
+  if(n>0)return BB_A-n*DAY+DAY;if(n===0)return new Date(A.getFullYear(),0,1).getTime();
+  const d=new Date(A.getFullYear(),A.getMonth()+n,A.getDate()+1);return d.getTime();}
+function drawBi(){
+  if(!BB_IP.some(x=>x[0]===bb.ip))bb.ip="3M";
+  $$("#biBasis button").forEach(b=>b.classList.toggle("on",b.dataset.b===bb.ib));
+  const ib=bb.ib==="origc"?bbItC:bbIt;
+  $("#biPer").innerHTML=BB_IP.map(([p])=>`<button data-p="${p}" class="${p===bb.ip?"on":""}">${p}</button>`).join("");
+  const t0=bbFrom(bb.ip),f=x=>x.it>=t0&&x.it<=BB_A;
+  const d0=new Date(t0),ds=`${d0.getFullYear()}-${String(d0.getMonth()+1).padStart(2,"0")}-${String(d0.getDate()).padStart(2,"0")}`;
+  $("#biRange").textContent=`발행일 ${ds} ~ ${BB.asof}`;
+  const labels=bb.ib==="origc"?BB_IT.map(t=>t[1]):[...BB_IT.map(t=>t[1]),"영구(신종)"];
+  const rows=bbRows().map(r=>{const S=new Set(r.bs),v=labels.map(()=>0);BBX.forEach(x=>{if(S.has(x.b)&&f(x))v[ib(x)]+=x.amt;});const st=bbStats(r.bs,f);return {...r,v,tot:st.tot,st};});
+  const lab=BB.groups[bb.sel]?bb.sel+" 합계":bb.sel;
+  $("#biTitle").textContent=`최근 ${bb.ip} 발행 · 원래 만기별${bb.ib==="origc"?" (콜 기준)":""}`;
+  $("#biTblTitle").textContent=`은행별 발행 (${bb.ip})`;
+  const R=rows.find(r=>r.nm===bb.sel)||rows[rows.length-1];
+  $("#biTblNote").textContent=`${lab} ${fJo(R.tot,2)}조 · ${R.st.n}종목`;
+  bbTable("#biTbl",rows,labels,[["발행",r=>r.tot?fJo(r.tot,2):"·"],["종목",r=>r.st.n||"·"],["평균 만기",r=>r.st.odw?(r.st.od/r.st.odw).toFixed(2)+"Y":"-"],["FRN",r=>r.tot?bbPct(r.st.frn,r.tot):"-"]]);
+  // 추이: 주 단위 기간이면 최근 26주(월요일 시작), 월 단위면 최근 24개월
+  const wk=/W$/.test(bb.ip),S=new Set(bb.sel==="전체"?BB.banks:BB.groups[bb.sel]||[bb.sel]),A=new Date(BB_A);
+  let P=[];
+  if(wk){const m0=BB_A-((A.getDay()+6)%7)*DAY;for(let i=25;i>=0;i--)P.push(m0-i*7*DAY);}
+  else{for(let i=23;i>=0;i--)P.push(new Date(A.getFullYear(),A.getMonth()-i,1).getTime());}
+  const pIdx=t=>{if(wk){const i=Math.floor((t-P[0])/(7*DAY));return i>=0&&i<P.length?i:-1;}const d=new Date(t),i=(d.getFullYear()-new Date(P[0]).getFullYear())*12+d.getMonth()-new Date(P[0]).getMonth();return i>=0&&i<P.length?i:-1;};
+  const m=labels.map(()=>P.map(()=>0));
+  BBX.forEach(x=>{if(!S.has(x.b)||x.it>BB_A)return;const i=pIdx(x.it);if(i>=0)m[ib(x)][i]+=x.amt;});
+  const used=labels.map((_,k)=>m[k].some(v=>v));
+  const X=P.map(t=>t/1000+(wk?4:14)*86400);
+  const cum=labels.map((_,k)=>P.map((_,i)=>{let s=0;for(let q=0;q<=k;q++)s+=m[q][i];return s?s/1e4:null;}));
+  const ls=labels.map((t,k)=>({label:t,color:BB_C9[k],x:X,y:cum[k],bars:true,barSize:[0.8,40],val:i=>m[k][i]?fJo(m[k][i],2)+"조":"-"})).filter((_,k)=>used[k]).reverse();
+  $("#biChTitle").textContent=`${lab} ${wk?"주간":"월간"} 발행 (조) · 원래 만기별`;
+  const sp=(wk?4:16)*86400;
+  tsChart("biChart",ls,{unit:"조",dec:1,height:340,ysize:48,init:[X[0]-sp,X[X.length-1]+sp],yrange:(u,lo,hi)=>[0,hi*1.05],
+    shade:[t0/1000,BB_A/1000+86400],shadeLabel:"선택 기간 "+bb.ip,xval:v=>{const d=new Date((v-(wk?4:14)*86400)*1000);return wk?`${d.getFullYear()}.${d.getMonth()+1}.${d.getDate()} 주`:`${d.getFullYear()}년 ${d.getMonth()+1}월`;}});
+  {const lg=$("#biChart .u-legend");if(lg){const body=lg.tBodies[0]||lg;[...body.querySelectorAll(":scope>tr.u-series")].slice(1).reverse().forEach(r=>body.appendChild(r));}}}
+renders.bkbond=()=>{
+  if(!BB){$("#tab-bkbond").innerHTML='<p class="hint">은행채 데이터가 없습니다. 인포맥스 은행채 잔존 목록을 플랫폼\\은행채.xlsx 로 저장한 뒤 자동업데이트.bat 을 실행하세요.</p>';return;}
+  const opts=["전체",...Object.keys(BB.groups).filter(g=>BB.groups[g].length),...BB.banks];
+  if(!opts.includes(bb.sel))bb.sel="전체";
+  $("#bbSel").innerHTML=opts.map(o=>`<button data-s="${o}" class="${o===bb.sel?"on":""}" style="padding:2px 8px;font-size:11px${BB.groups[o]||o==="전체"?";font-weight:600":""}">${o}</button>`).join("");
+  $("#bbAsOf").textContent=`기준 ${BB.asof} · ${BBX.length}종목 · 단위 조원`;
+  drawBb();
+  if(BBX.length){drawBt();drawBi();}else{$("#btSec").innerHTML=$("#biSec").innerHTML='<p class="hint">종목 목록이 없습니다. build_db 를 다시 실행하세요.</p>';}};
 
 /* ---------- 은행: 예담 발행금리 ---------- */
 const YD=DB.yedam||null;
