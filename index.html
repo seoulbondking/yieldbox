@@ -705,7 +705,7 @@ tr:hover td{background:var(--hover)}
     <div id="bkSec">
       <div class="row" style="justify-content:space-between;margin:20px 0 8px;flex-wrap:wrap;gap:8px">
         <h2 style="margin:0">은행 자금조달 · 은행채 · CD · 예담 순발행</h2>
-        <span class="row" style="gap:8px"><label class="lbl">기간</label><span class="seg" id="bkPer"></span><span class="hint" id="bkAsOf"></span></span>
+        <span class="row" style="gap:8px;flex-wrap:wrap"><label class="lbl">기간</label><span class="seg" id="bkPer"></span><span id="bkCustom"><input type="date" id="bkA"> ~ <input type="date" id="bkB"></span><span class="row" style="gap:6px"><select id="bkY"></select><span class="seg" id="bkM"></span><span class="seg" id="bkQ"></span></span><span class="hint" id="bkAsOf"></span></span>
       </div>
       <div class="usgrid flgrid flstretch">
         <div class="panel">
@@ -3389,9 +3389,12 @@ $("#flWho").onclick=e=>{const c=e.target.closest("td[data-i]");if(!c)return;fl.s
 $("#flA").onchange=$("#flB").onchange=()=>{fl.a=$("#flA").value||null;fl.b=$("#flB").value||null;fl.per="기간설정";flSave();renders.flow();};
 /* ---------- 은행 자금조달: 은행채·CD·예담 순발행 (일별, DB.bank 는 억원) ---------- */
 const BK=DB.bank||null;
-let bk=Object.assign({sel:"시은",per:"1M",freq:"W"},store.get("bk",{}));
+let bk=Object.assign({sel:"시은",per:"MTD",freq:"W",a:null,b:null,ym:{y:null,m:[]}},store.get("bk",{}));
+if(!bk.ym||!Array.isArray(bk.ym.m))bk.ym={y:null,m:[]};
 const bkSave=()=>store.set("bk",bk);
-const BK_PERS=["1W","1M","3M","YTD","1Y"],BK_COL={은행채:PAL[0],CD:PAL[1],예담:PAL[2]};
+const BK_PERS=["WTD","MTD","QTD","YTD","1Y","기간설정"];
+if(!BK_PERS.includes(bk.per)&&bk.per!=="월선택")bk.per="MTD";
+const BK_COL={은행채:PAL[0],CD:PAL[1],예담:PAL[2]};
 const bkBanks=sel=>BK.groups[sel]||[sel];
 const bkInsts=sel=>bkBanks(sel).some(b=>BK.groups.시은.includes(b))?BK.insts:["은행채"];
 // 고른 은행(묶음) x 상품의 일별 배열 합. f: iss|net|bal (잔액은 빈 날을 직전 값으로 채운 뒤 더함)
@@ -3401,18 +3404,29 @@ function bkSer(sel,inst,f){
   if(f==="bal")return flAdd(arrs.map(a=>{let p=null;return a.map(v=>v==null?p:(p=v));}));
   return flAdd(arrs);}
 const bkLast=()=>BK.dates[BK.dates.length-1];
-function bkStart(){const L=bkLast(),d=new Date(L+"T00:00:00Z");
-  if(bk.per==="YTD")return L.slice(0,4)+"-01-01";
-  if(bk.per==="1W")d.setUTCDate(d.getUTCDate()-6);
-  else{if(bk.per==="1M")d.setUTCMonth(d.getUTCMonth()-1);else if(bk.per==="3M")d.setUTCMonth(d.getUTCMonth()-3);else d.setUTCFullYear(d.getUTCFullYear()-1);d.setUTCDate(d.getUTCDate()+1);}
-  return d.toISOString().slice(0,10);}
-const bkSum=(a,A)=>{if(!a)return null;let s=0,c=0;BK.dates.forEach((d,i)=>{if(d>=A&&a[i]!=null){s+=a[i];c++;}});return c?s:null;};
+// 기간: 주(또는 일) 인덱스 묶음. WTD·MTD·QTD·YTD = 최근 날짜와 같은 주·달·분기·연도, 1Y = 최근 52주(365일),
+// 기간설정 = 두 날짜 사이, 월선택 = 고른 연도의 달(복수)·분기. 주간 자료는 그 주 마지막 날(토) 기준으로 달·분기에 들어감
+function bkYear(){return bk.ym.y||+bkLast().slice(0,4);}
+function bkWin(){
+  const D=BK.dates,L=D.length-1,last=D[L],ix=[];
+  if(bk.per==="월선택"){const y=String(bkYear()),ms=new Set(bk.ym.m);D.forEach((d,k)=>{if(d.slice(0,4)===y&&ms.has(+d.slice(5,7)))ix.push(k);});return ix;}
+  if(bk.per==="기간설정"){const A=bk.a||D[Math.max(0,L-12)],B=bk.b||last;const [x,y]=A<=B?[A,B]:[B,A];D.forEach((d,k)=>{if(d>=x&&d<=y)ix.push(k);});return ix;}
+  if(bk.per==="WTD"){if(BK.freq==="W")return [L];const t=new Date(last+"T00:00:00Z"),w=t.getUTCDay();t.setUTCDate(t.getUTCDate()-w);const A=t.toISOString().slice(0,10);D.forEach((d,k)=>{if(d>=A)ix.push(k);});return ix;}
+  if(bk.per==="1Y"){const t=new Date(last+"T00:00:00Z");t.setUTCFullYear(t.getUTCFullYear()-1);const A=t.toISOString().slice(0,10);D.forEach((d,k)=>{if(d>A)ix.push(k);});return ix;}
+  const key=d=>bk.per==="MTD"?d.slice(0,7):bk.per==="QTD"?d.slice(0,4)+"Q"+Math.ceil(+d.slice(5,7)/3):d.slice(0,4);
+  const kk=key(last);D.forEach((d,k)=>{if(key(d)===kk)ix.push(k);});return ix;}
+function bkYmLabel(){const ms=new Set(bk.ym.m),q=[],rest=[];
+  for(let k=1;k<=4;k++)if([3*k-2,3*k-1,3*k].every(m=>ms.has(m)))q.push(k);
+  for(const m of [...ms].sort((a,b)=>a-b))if(!q.includes(Math.ceil(m/3)))rest.push(m);
+  return `${String(bkYear()).slice(2)}년 `+[...q.map(k=>k+"Q"),...(rest.length?[rest.join("·")+"월"]:[])].join(" ");}
+const bkPerLabel=ix=>bk.per==="기간설정"&&ix.length?`${BK.dates[ix[0]].slice(2)}~${BK.dates[ix[ix.length-1]].slice(2)}`:bk.per==="월선택"?bkYmLabel():bk.per;
+const bkSum=(a,ix)=>{if(!a)return null;let s=0,c=0;for(const i of ix)if(a[i]!=null){s+=a[i];c++;}return c?s:null;};
 const bkBalLast=a=>{if(!a)return null;for(let i=a.length-1;i>=0;i--)if(a[i]!=null)return a[i];return null;};
 function drawBkTbl(){
-  const A=bkStart(),rows=["시은",...BK.groups.시은,"특은",...BK.groups.특은].filter(s=>BK.groups[s]||BK.banks.includes(s));
-  $("#bkTblTitle").textContent=`은행별 ${bk.per} 순발행`;
-  $("#bkTblNote").textContent=`${A} ~ ${bkLast()}`;
-  const data=rows.map(s=>{const ins=bkInsts(s),v=BK.insts.map(i=>ins.includes(i)?bkSum(bkSer(s,i,"net"),A):undefined);
+  const ix=bkWin(),rows=["시은",...BK.groups.시은,"특은",...BK.groups.특은].filter(s=>BK.groups[s]||BK.banks.includes(s));
+  $("#bkTblTitle").textContent=`은행별 ${bkPerLabel(ix)} 순발행`;
+  $("#bkTblNote").textContent=ix.length?`${BK.dates[ix[0]]} ~ ${BK.dates[ix[ix.length-1]]} (${ix.length}${BK.freq==="W"?"주":"일"})`:"해당 기간 자료 없음";
+  const data=rows.map(s=>{const ins=bkInsts(s),v=BK.insts.map(i=>ins.includes(i)?bkSum(bkSer(s,i,"net"),ix):undefined);
     const bal=ins.reduce((t,i)=>t+(bkBalLast(bkSer(s,i,"bal"))||0),0);
     return [s,v,v.filter(x=>x!=null).reduce((a,b)=>a+b,0),bal];});
   const inner=data.filter(r=>!BK.groups[r[0]]).flatMap(r=>r[1]).filter(v=>v!=null);
@@ -3459,11 +3473,26 @@ function drawBank(){
   if(!BK){$("#bkSec").innerHTML='<p class="hint">은행 자금조달 데이터가 없습니다. 바탕화면\\인포맥스\\★시중은행 순발행.xlsx 를 저장한 뒤 업데이트하세요.</p>';return;}
   if(!BK.groups[bk.sel]&&!BK.banks.includes(bk.sel))bk.sel="시은";
   $("#bkPer").innerHTML=BK_PERS.map(p=>`<button data-p="${p}" class="${p===bk.per?"on":""}">${p}</button>`).join("");
+  const yrs=[...new Set(BK.dates.map(d=>+d.slice(0,4)))].sort((a,b)=>b-a);
+  $("#bkY").innerHTML=yrs.map(y=>`<option value="${y}" ${y===bkYear()?"selected":""}>${String(y).slice(2)}년</option>`).join("");
+  const has=new Set(BK.dates.filter(d=>+d.slice(0,4)===bkYear()).map(d=>+d.slice(5,7))),onM=bk.per==="월선택"?new Set(bk.ym.m):new Set();
+  $("#bkM").innerHTML=Array.from({length:12},(_,k)=>k+1).map(m=>`<button data-m="${m}" class="${onM.has(m)?"on":""}" ${has.has(m)?"":"disabled style=\"opacity:.35;cursor:default\""}>${m}월</button>`).join("");
+  $("#bkQ").innerHTML=[1,2,3,4].map(q=>{const ms=[3*q-2,3*q-1,3*q];return `<button data-q="${q}" class="${ms.every(m=>onM.has(m))?"on":""}" ${ms.some(m=>has.has(m))?"":"disabled style=\"opacity:.35;cursor:default\""}>${q}Q</button>`;}).join("");
+  $("#bkCustom").style.display=bk.per==="기간설정"?"":"none";
+  {const ix=bkWin();$("#bkA").value=ix.length?BK.dates[ix[0]]:"";$("#bkB").value=ix.length?BK.dates[ix[ix.length-1]]:"";}
   $("#bkAsOf").textContent=`기준 ${bkLast()}${BK.freq==="W"?" 주":""} · 단위 조원`;
   $("#bkSrc").textContent=`출처: 인포맥스 은행채 발행·만기(발행일 기준), CD 발행, 정기예금 유동화(예담) 통계, ${BK.freq==="W"?"주간 (INFO_DATA 조달-* 시트, 매일 08:00 재조회)":"일별 (★시중은행 순발행.xlsx 저장 시점까지)"}.`;
   drawBkTbl();drawBkNet();drawBkBal();}
 if(BK){
   $("#bkPer").onclick=e=>{const b=e.target.closest("button");if(!b)return;bk.per=b.dataset.p;bkSave();drawBank();};
+  // 월·분기: 다른 기간 보기에서 누르면 새로 시작, 월 선택 중이면 누를 때마다 더하거나 뺌 (수급 탭과 같은 방식)
+  const bkPick=ms=>{if(bk.per!=="월선택"){bk.per="월선택";bk.ym.m=[...ms];}
+    else{const cur=new Set(bk.ym.m),all=ms.every(m=>cur.has(m));ms.forEach(m=>all?cur.delete(m):cur.add(m));bk.ym.m=[...cur].sort((a,b)=>a-b);}
+    if(!bk.ym.m.length)bk.per="MTD";bkSave();drawBank();};
+  $("#bkM").onclick=e=>{const b=e.target.closest("button");if(!b||b.disabled)return;bkPick([+b.dataset.m]);};
+  $("#bkQ").onclick=e=>{const b=e.target.closest("button");if(!b||b.disabled)return;const q=+b.dataset.q;bkPick([3*q-2,3*q-1,3*q]);};
+  $("#bkY").onchange=()=>{bk.ym.y=+$("#bkY").value;bkSave();drawBank();};
+  $("#bkA").onchange=$("#bkB").onchange=()=>{bk.a=$("#bkA").value||null;bk.b=$("#bkB").value||null;bk.per="기간설정";bkSave();drawBank();};
   $("#bkFreq").onclick=e=>{const b=e.target.closest("button");if(!b)return;bk.freq=b.dataset.f;bkSave();drawBkNet();};
   $("#bkTbl").onclick=e=>{const r=e.target.closest("tr[data-b]");if(!r)return;bk.sel=r.dataset.b;bkSave();drawBank();};
 }
