@@ -851,6 +851,23 @@ tr:hover td{background:var(--hover)}
       <div class="chart" id="fwPath"></div>
       <div class="tblwrap" style="max-height:none;margin-top:10px"><table id="fwPathTbl"></table></div>
     </div>
+    <div class="panel">
+      <div class="row" style="justify-content:space-between"><h2>고평가 점검 — 시장금리 vs 정책 기대</h2><div id="fvRange"></div></div>
+      <p class="hint" style="margin:0 0 8px">1년 뒤 선도 = 1Yx3M (위에서 고른 계산 방식, 단순 방식이면 부트스트랩 FF). CD·IRS 기반이라 콜금리 기준 기준금리 기대보다 CD−콜 스프레드(약 20~25bp)만큼 높게 나옵니다. 오른쪽 축 = 국고 10Y − 1년 뒤 선도(bp): 마이너스가 깊을수록 장기금리가 정책 기대보다 아래로 내려와 있다는 뜻입니다.</p>
+      <div class="chart" id="fvChart"></div>
+      <div class="tblwrap" style="max-height:none;margin-top:10px"><table id="fvTbl"></table></div>
+      <p class="hint" style="margin:6px 0 0">백분위 = 2013년 이후 일별 값 중 현재값 이하 비율. 낮을수록 역사적으로 좁은(평탄한·비싼) 쪽입니다.</p>
+    </div>
+    <div class="panel">
+      <div class="row" style="justify-content:space-between">
+        <h2>국고 3/10년 스프레드가 좁아진 뒤 — 과거 사례</h2>
+        <div class="row"><span><label class="lbl">기준</label><input type="number" id="fvThr" value="10" step="1" style="width:60px"> bp 미만으로 처음 내려간 날</span>
+          <span class="hint">(직전 사례와 250영업일 이상 떨어진 경우만)</span></div>
+      </div>
+      <div class="chart" id="fvEvt"></div>
+      <div class="tblwrap" style="max-height:none;margin-top:10px"><table id="fvEvtTbl"></table></div>
+      <p class="hint" style="margin:6px 0 0">가로축 = 처음 내려간 날부터 지난 영업일 수(63 ≈ 3개월). 사례가 적어 경향을 보는 참고용입니다.</p>
+    </div>
   </section>
 
   <!-- 롤다운 -->
@@ -2221,8 +2238,59 @@ renders.fwd=()=>{
   for(const n of fwAll()){const s=fwdSeries(n);const del=fwCustom.includes(n)?` <button class="btn" data-del="${n}" style="padding:0 6px;font-size:11px">삭제</button>`:"";
     h+=`<tr>${dashRow(`<span style="color:${fwColor(n)}">●</span> ${n}${del}`,k=>valAt(s,k),i<0?LAST:i,false)}</tr>`;}
   $("#fwTbl").innerHTML=h+"</tbody>";
-  renderFwChips();drawFwChart();drawFwPath();
+  renderFwChips();drawFwChart();drawFwPath();drawFwVal();
 };
+
+/* ---------- 고평가 점검: 시장금리 vs 정책 기대 ---------- */
+const fvRangeGet=rangeBar($("#fvRange"),"fwval","3Y",()=>drawFwVal());
+$("#fvThr").value=store.get("fvThr",10);$("#fvThr").onchange=()=>{store.set("fvThr",+$("#fvThr").value||10);drawFwVal();};
+const fvDiff=(a,b)=>{const v=new Array(N);for(let i=0;i<N;i++){const x=a[i],y=b?b[i]:null;v[i]=x==null||y==null?null:+((x-y)*100).toFixed(2);}return v;};
+function fvFwd(){const m=fwMode==="SIMPLE"?"FF":fwMode;const key=m+"|"+fwExtra+"|1Yx3M@val";
+  if(!fwCache.has(key)){const v=new Array(N);for(let i=0;i<N;i++){const x=fwdBoot(i,m,"1Y","3M");v[i]=x==null||!isFinite(x)?null:x;}fwCache.set(key,{name:"1Yx3M",v});}return fwCache.get(key).v;}
+// 기준금리는 변경일에만 값이 있을 수 있어 앞값으로 채움
+const fvFill=s=>{const v=new Array(N);let p=null;for(let i=0;i<N;i++){if(s.v[i]!=null)p=s.v[i];v[i]=p;}return v;};
+function drawFwVal(){
+  const K3=BYNAME["국고채권 3Y"],K10=BYNAME["국고채권 10Y"],BR=BYNAME["기준금리"];
+  if(!K3||!K10||!BR){$("#fvTbl").innerHTML='<tr><td class="hint">국고 3Y·10Y·기준금리 데이터가 없습니다.</td></tr>';return;}
+  const k3=K3.v,k10=K10.v,br=fvFill(BR),fw=fvFwd();
+  const [i0,i1]=fvRangeGet();
+  tsChart("fvChart",[
+    {label:"기준금리",color:css("--fg"),x:TS,y:br,step:true,width:2},
+    {label:"1년 뒤 선도 (1Yx3M)",color:PAL[5],x:TS,y:fw,width:1.6},
+    {label:"국고 3Y",color:PAL[0],x:TS,y:k3,width:1.6},
+    {label:"국고 10Y",color:PAL[1],x:TS,y:k10,width:1.6},
+    {label:"국고 10Y − 1년 뒤 선도 (bp, 우)",color:PAL[6],x:TS,y:fvDiff(k10,fw),y2:true,width:1.1,dash:[4,3]}],
+    {height:400,init:[TS[i0],TS[i1]]});
+  // 통계표
+  const rows=[["국고 3Y − 기준금리",fvDiff(k3,br),"한투 기본 시나리오 +40bp (긍정 +25 / 부정 +50)"],
+    ["국고 10Y − 국고 3Y",fvDiff(k10,k3),"한투 2027 평균 24bp 전망"],
+    ["국고 10Y − 1년 뒤 선도",fvDiff(k10,fw),"메리츠: 시장금리가 정책 기대보다 과도하게 아래"],
+    ["1년 뒤 선도 − 기준금리",fvDiff(fw,br),"CD−콜 스프레드 포함 (≈ +20~25bp 가 '동결' 수준)"]];
+  const i2013=idxOnOrAfter("2013-01-01");
+  let h=`<thead><tr><th>스프레드 (bp)</th><th>현재</th><th>1M 변화</th><th>3M 변화</th><th>백분위</th><th>10%</th><th>중앙값</th><th>90%</th><th>최저</th><th>참고</th></tr></thead><tbody>`;
+  for(const [nm,v,note] of rows){let li=-1;for(let i=LAST;i>=0;i--)if(v[i]!=null){li=i;break;}if(li<0)continue;
+    const hist=[];for(let i=i2013;i<=li;i++)if(v[i]!=null)hist.push(v[i]);hist.sort((a,b)=>a-b);
+    const q=p=>hist[Math.floor(p*(hist.length-1))],cur=v[li],pct=hist.filter(x=>x<=cur).length/hist.length*100;
+    const ch=p=>{const j=shiftIdx(li,p);let k=j;while(k>0&&v[k]==null)k--;return v[k]==null?null:cur-v[k];};
+    const c1=ch("1M"),c3=ch("3M");
+    h+=`<tr><td>${nm}</td><td><b>${cur.toFixed(1)}</b></td><td class="${cls(c1)}">${fbp(c1)}</td><td class="${cls(c3)}">${fbp(c3)}</td><td>${pct.toFixed(0)}%</td><td>${q(.1).toFixed(1)}</td><td>${q(.5).toFixed(1)}</td><td>${q(.9).toFixed(1)}</td><td>${hist[0].toFixed(1)}</td><td class="hint" style="text-align:left">${note}</td></tr>`;}
+  $("#fvTbl").innerHTML=h+`</tbody><caption class="hint" style="caption-side:bottom;text-align:left;padding-top:4px">기준일 ${DATES[lastIdx(K10)]} (1년 뒤 선도는 CD·IRS 가 있는 마지막 날)</caption>`;
+  // 3/10년 사례
+  const thr=+$("#fvThr").value||10,sp=fvDiff(k10,k3),H=250,ev=[];let last=-1e9;
+  // 직전 사례 시작일과 250영업일 이상 떨어진 '처음' 날만 사례로 봄
+  for(let i=0;i<N;i++){if(sp[i]!=null&&sp[i]<thr&&i-last>H){ev.push(i);last=i;}}
+  const xs=[];for(let d=0;d<=H;d++)xs.push(d);
+  const lines=ev.map((e,k)=>({label:DATES[e],color:k===ev.length-1?css("--fg"):PAL[k%PAL.length],width:k===ev.length-1?2.4:1.5,
+    y:xs.map(d=>e+d<=LAST&&sp[e+d]!=null?sp[e+d]:null)}));
+  xyChart("fvEvt",xs,lines,{xlab:"영업일",xfmt:v=>Math.round(v)+"일",unit:"bp",height:340,vline:63});
+  const at=(e,d)=>e+d<=LAST?sp[e+d]:null,d3=(e,d)=>e+d<=LAST&&k3[e+d]!=null&&k3[e]!=null?(k3[e+d]-k3[e])*100:null;
+  const f=v=>v==null?"-":v.toFixed(1);
+  let t=`<thead><tr><th>시작일</th><th>시작 스프레드</th><th>+3M (63일)</th><th>+6M (126일)</th><th>+12M (250일)</th><th>6M 최저</th><th>국고 3Y 6M 변화</th><th>기준금리 6M 변화</th></tr></thead><tbody>`;
+  for(const e of ev){const w=[];for(let d=0;d<=126&&e+d<=LAST;d++)if(sp[e+d]!=null)w.push(sp[e+d]);
+    const b6=e+126<=LAST&&br[e+126]!=null&&br[e]!=null?(br[e+126]-br[e])*100:null;
+    t+=`<tr><td>${DATES[e]}</td><td>${f(sp[e])}</td><td>${f(at(e,63))}</td><td>${f(at(e,126))}</td><td>${f(at(e,250))}</td><td>${f(w.length?Math.min(...w):null)}</td><td class="${cls(d3(e,126))}">${fbp(d3(e,126))}</td><td class="${cls(b6)}">${fbp(b6)}</td></tr>`;}
+  $("#fvEvtTbl").innerHTML=ev.length?t+"</tbody>":'<tr><td class="hint">해당 사례가 없습니다.</td></tr>';
+}
 
 /* ---------- 롤다운 분해 ----------
    매수일 dA 에 잔존 T 채권을 사서 평가일 dB 까지 보유: Δ=(dB−dA)/365.25, T₂=T−Δ
