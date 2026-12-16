@@ -3808,13 +3808,11 @@ function drawYdTbl(){
   const tot=b=>tens.reduce((s,t)=>s+(A[b]?.[t]?.[k]||0),0);
   const banks=YD.banks.filter(b=>b!=="전체"&&tot(b)>0).sort((a,b)=>tot(b)-tot(a));
   const prev=(b,t)=>{const a=R[b]?.[t];if(!a)return null;for(let q=k-1;q>=0;q--)if(a[q]!=null)return a[q];return null;};
-  const all=banks.flatMap(b=>tens.map(t=>R[b]?.[t]?.[k])).filter(v=>v!=null),lo=Math.min(...all),hi=Math.max(...all);
-  const shade=v=>v==null||!(hi>lo)?"":`background:rgba(214,45,45,${(0.08+0.42*(v-lo)/(hi-lo)).toFixed(3)})`;
   let h=`<thead><tr><th></th>${tens.map(t=>`<th>${YD_LAB[t]}</th>`).join("")}<th>발행(조)</th></tr></thead><tbody>`;
   ["전체",...banks].forEach(b=>{const grp=b==="전체",sel=b===yd.bank?";outline:2px solid var(--amber);outline-offset:-2px":"";
     h+=`<tr${grp?' class="fsep"':""} data-b="${b}" style="cursor:pointer"><td style="${grp?"font-weight:600":""}${sel}">${b}</td>`+tens.map(t=>{
       const v=R[b]?.[t]?.[k];if(v==null)return '<td class="hint">·</td>';const pv=prev(b,t),d=pv==null?null:(v-pv)/100;
-      return `<td style="${grp?"font-weight:600":shade(v)}" title="발행 ${fJo(A[b][t][k],2)}조">${(v/1e4).toFixed(3)}${d==null?"":`<br><span class="hint ${cls(d)}" style="font-size:10.5px">${d>0?"+":""}${d.toFixed(0)}</span>`}</td>`;}).join("")+
+      return `<td style="${grp?"font-weight:600":""}" title="발행 ${fJo(A[b][t][k],2)}조">${(v/1e4).toFixed(3)}${d==null?"":`<br><span class="hint ${cls(d)}" style="font-size:10.5px">${d>0?"+":""}${d.toFixed(0)}</span>`}</td>`;}).join("")+
       `<td style="border-left:2px solid var(--line)${grp?";font-weight:600":""}">${fJo(tot(b),2)}</td></tr>`;});
   $("#ydTbl").innerHTML=h+"</tbody>";}
 if(YD){
