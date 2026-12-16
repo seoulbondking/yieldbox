@@ -47,6 +47,7 @@ button.btn,select,input{font:inherit;color:var(--fg);background:var(--panel);bor
 button.btn{cursor:pointer}button.btn:hover{background:var(--hover)}
 button.btn.on{background:var(--accent);border-color:var(--accent);color:#fff}
 button.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+a.btn{font:inherit;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:5px 9px;text-decoration:none;white-space:nowrap}a.btn:hover{background:var(--hover)}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
 .seg button{border:0;border-right:1px solid var(--line);background:var(--panel);color:var(--fg);padding:5px 10px;font:inherit;cursor:pointer}
 .seg button:last-child{border-right:0}
@@ -247,6 +248,7 @@ tr:hover td{background:var(--hover)}
   <span class="meta" id="meta"></span>
   <button class="btn" id="dataBtn" title="데이터 파일(data.js) 불러오기·교체" style="display:none">데이터 불러오기</button>
   <input type="file" id="dataFile" accept=".js,.json" style="display:none">
+  <a class="btn" id="siteLink" href="https://seoulbondking.github.io/" target="_blank" rel="noopener" title="거시지표 대시보드 Macrobox (새 탭)">Macrobox ↗</a>
   <button class="btn" id="themeBtn" title="테마 전환">◐</button>
 </header>
 <div id="err" class="panel"></div>
@@ -3602,13 +3604,12 @@ function drawBb(){
   const lab=BB.groups[bb.sel]?bb.sel+" 합계":bb.sel;
   // 표: 월 × 원래 만기
   const used=T.map((_,k)=>m[k].slice(0,H).some(v=>v)||rest[k]);
-  const mx=Math.max(1,...tot);
   $("#bbTblTitle").textContent=`${lab} ${FQ} 상환 (원래 발행 만기별)`;
   const tH=tot.reduce((a,b)=>a+b,0);
   $("#bbTblNote").textContent=`${lb(mon[0])} ~ ${lb(mon[H-1])} 합 ${fJo(tH,1)}조 · 잔액 ${fJo(S.bal,1)}조의 ${S.bal?(tH/S.bal*100).toFixed(0):0}%`;
   const cell=(v,t)=>v?`<td>${(v/1e4).toFixed(2)}<br><span class="hint" style="font-size:10.5px">${(v/t*100).toFixed(0)}%</span></td>`:'<td class="hint">·</td>';
   let h=`<thead><tr><th>${Q?"상환 분기":"상환월"}</th>${T.map((t,k)=>used[k]?`<th><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${BB_COL[k]};margin-right:3px"></span>${t}</th>`:"").join("")}<th>합계</th></tr></thead><tbody>`;
-  mon.forEach((mo,i)=>{h+=`<tr${(Q?mo.endsWith("Q1"):mo.endsWith("-01"))&&i?' class="fsep"':""}><td style="white-space:nowrap">${lb(mo)}</td>${T.map((_,k)=>used[k]?cell(m[k][i],tot[i]):"").join("")}<td style="font-weight:600;border-left:2px solid var(--line);${heat(tot[i],mx,false)}">${fJo(tot[i],2)}</td></tr>`;});
+  mon.forEach((mo,i)=>{h+=`<tr${(Q?mo.endsWith("Q1"):mo.endsWith("-01"))&&i?' class="fsep"':""}><td style="white-space:nowrap">${lb(mo)}</td>${T.map((_,k)=>used[k]?cell(m[k][i],tot[i]):"").join("")}<td style="font-weight:600;border-left:2px solid var(--line)">${fJo(tot[i],2)}</td></tr>`;});
   const rt=rest.reduce((a,b)=>a+b,0);
   if(rt)h+=`<tr class="fsep"><td>이후</td>${T.map((_,k)=>used[k]?cell(rest[k],rt):"").join("")}<td style="font-weight:600;border-left:2px solid var(--line)">${fJo(rt,2)}</td></tr>`;
   const all=T.map((_,k)=>m[k].slice(0,H).reduce((a,b)=>a+b,0)+rest[k]),at=all.reduce((a,b)=>a+b,0);
@@ -3664,13 +3665,12 @@ function bbRows(){
 // 행 × 구간 표 (칸: 조 + 행 안 비중, 구성 막대, 추가 열)
 function bbTable(el,rows,labels,ex){
   const used=labels.map((_,k)=>rows.some(r=>r.v[k]));
-  const mx=Math.max(1,...rows.filter(r=>!r.lvl).map(r=>r.tot));
   let h=`<thead><tr><th></th>${labels.map((t,k)=>used[k]?`<th><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${BB_C9[k]};margin-right:3px;border:1px solid var(--line)"></span>${t}</th>`:"").join("")}<th>구성</th>${ex.map(e=>`<th>${e[0]}</th>`).join("")}</tr></thead><tbody>`;
   rows.forEach(r=>{const bold=r.lvl?"font-weight:600":"",sel=r.nm===bb.sel?";outline:2px solid var(--amber);outline-offset:-2px":"";
     h+=`<tr${r.lvl?' class="fsep"':""} data-s="${r.nm}" style="cursor:pointer;${bold}"><td style="white-space:nowrap${sel}">${r.lvl===1?r.nm+" 합계":r.nm}</td>`+
       labels.map((_,k)=>!used[k]?"":r.v[k]?`<td>${(r.v[k]/1e4).toFixed(2)}<br><span class="hint" style="font-size:10.5px">${(r.v[k]/r.tot*100).toFixed(0)}%</span></td>`:'<td class="hint">·</td>').join("")+
       `<td style="min-width:150px"><div style="display:flex;height:12px;border-radius:2px;overflow:hidden;background:var(--line)">${r.tot?r.v.map((x,k)=>x?`<span title="${labels[k]} ${(x/r.tot*100).toFixed(1)}%" style="width:${x/r.tot*100}%;background:${BB_C9[k]}"></span>`:"").join(""):""}</div></td>`+
-      ex.map((e,j)=>`<td style="${j===0?"border-left:2px solid var(--line);"+(r.lvl?"":heat(r.tot,mx,false)):""}">${e[1](r)}</td>`).join("")+`</tr>`;});
+      ex.map((e,j)=>`<td style="${j===0?"border-left:2px solid var(--line)":""}">${e[1](r)}</td>`).join("")+`</tr>`;});
   $(el).innerHTML=h+"</tbody>";}
 function bbStats(bs,f){const S=new Set(bs),o={n:0,tot:0,frn:0,perp:0,od:0,odw:0,rm:0,rmw:0,rc:0};
   BBX.forEach(x=>{if(!S.has(x.b)||!f(x))return;o.n++;o.tot+=x.amt;if(x.k===1)o.frn+=x.amt;if(x.k===2)o.perp+=x.amt;
