@@ -3810,13 +3810,14 @@ const ydT0=p=>{if(p.length===7){const [y,m]=p.split("-").map(Number);return new 
 const ydT1=p=>{if(p.length===7){const [y,m]=p.split("-").map(Number);return new Date(y,m,1).getTime()/1000;}return ydT0(p)+7*86400;};
 const ydX=p=>p.length===7?ydT0(p)+14*86400:ydT0(p)+4*86400;   // 그림 위치: 주 = 금요일, 월 = 15일
 const ydCache={};
-// 기간별 민평·기준금리 평균(일별 Yield Box 시리즈의 그 기간 평균)
+// 기간별 민평 평균(일별 Yield Box 시리즈의 그 기간 평균). 기준금리는 평균 대신 그 기간 마지막 영업일 값
+// (인상 주에 3.10 같은 실재하지 않은 값이 나오지 않게)
 function ydMkt(f){
   if(ydCache[f])return ydCache[f];
   const P=YD[f].dates,names=["CD 3M","CD 6M","CD 9M","CD 1Y","A1 CP 3M","A1 CP 6M","A1 CP 9M","A1 CP 1Y","기준금리"];
   const o=Object.fromEntries(names.map(n=>[n,P.map(()=>null)]));let i=0;
   P.forEach((p,k)=>{const a=ydT0(p),b=ydT1(p);while(i<N&&TS[i]<a)i++;let j=i;const sum={},cnt={};
-    while(j<N&&TS[j]<b){for(const n of names){const v=BYNAME[n]&&BYNAME[n].v[j];if(v!=null){sum[n]=(sum[n]||0)+v;cnt[n]=(cnt[n]||0)+1;}}j++;}
+    while(j<N&&TS[j]<b){for(const n of names){const v=BYNAME[n]&&BYNAME[n].v[j];if(v!=null){if(n==="기준금리"){sum[n]=v;cnt[n]=1;}else{sum[n]=(sum[n]||0)+v;cnt[n]=(cnt[n]||0)+1;}}}j++;}
     for(const n of names)if(cnt[n])o[n][k]=sum[n]/cnt[n];});
   return ydCache[f]=o;}
 // 민평 3M·6M·9M·1Y 를 만기구간 대표일수로 선형보간 (3M 미만은 없음)
@@ -3833,7 +3834,7 @@ function drawYedam(){
   $("#ydTen").innerHTML=YD.tenors.map(t=>`<button data-t="${t}" class="${t===yd.ten?"on":""}">${YD_LAB[t]}</button>`).join("");
   $("#ydBank").innerHTML=YD.banks.map(b=>`<option${b===yd.bank?" selected":""}>${b}</option>`).join("");
   $("#ydAsOf").textContent=`예담 발행 ~${YD.last} · CD 발행 ~${YD.cdlast} · 민평 ~${DATES[LAST]}`;
-  $("#ydSrc").innerHTML=`출처: 인포맥스 예담(정기예금 유동화 ABSTB) 발행내역·CD 발행내역(발행금액 가중평균, 기초자산 정기예금만, 카타르국립은행 제외), CD 4사평균 AAA·CP 4사평균 A1 민평(적용일), 기준금리. 민평·기준금리는 ${yd.freq==="W"?"그 주":"그 달"} 일평균, 만기 사이는 3M·6M·9M·1Y 선형보간(1M·2M는 민평 없음). 주 = 월요일 시작. 갱신: 예담·CD 폴더에 새 파일을 넣고 <b>예담업데이트.bat</b>.`;
+  $("#ydSrc").innerHTML=`출처: 인포맥스 예담(정기예금 유동화 ABSTB) 발행내역·CD 발행내역(발행금액 가중평균, 기초자산 정기예금만, 카타르국립은행 제외), CD 4사평균 AAA·CP 4사평균 A1 민평(적용일), 기준금리. 민평은 ${yd.freq==="W"?"그 주":"그 달"} 일평균, 기준금리는 ${yd.freq==="W"?"그 주":"그 달"} 마지막 영업일 값, 만기 사이는 3M·6M·9M·1Y 선형보간(1M·2M는 민평 없음). 주 = 월요일 시작. 갱신: 예담·CD 폴더에 새 파일을 넣고 <b>예담업데이트.bat</b>.`;
   drawYdCharts();drawYdTbl();}
 function drawYdCharts(){
   const f=yd.freq,P=YD[f].dates,X=P.map(ydX),M=ydMkt(f),ten=yd.ten,L=YD_LAB[ten],bn=yd.bank;
